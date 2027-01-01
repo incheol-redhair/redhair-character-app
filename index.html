@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>인철님의 2027 새해 캐릭터 · 앱 설치 | 빨간 머리 캐릭터</title>
-<meta name="description" content="인철님의 2027 새해 빨간 머리 캐릭터 라이브 배경화면 안드로이드 앱(.apk) 다운로드 및 설치 페이지">
+<title>인철님의 2027 새해 캐릭터 · 앱 설치 | 빨간 머리 (3D) · 한복 캐릭터</title>
+<meta name="description" content="인철님의 2027 새해 빨간 머리(3D) · 한복 캐릭터 라이브 배경화면 안드로이드 앱(.apk) 다운로드 및 설치 페이지 (v4.0.0)">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#e7d7fb">
 <meta name="mobile-web-app-capable" content="yes">
@@ -169,6 +169,71 @@
     background: var(--accent);
     color: #ffffff;
     box-shadow: 0 4px 12px rgba(217, 93, 71, 0.32);
+  }
+
+  /* v4.0.0 캐릭터 선택 (빨간 머리 (3D) / 한복 캐릭터) */
+  .char-select {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto 10px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 6px 18px rgba(74, 48, 112, 0.12);
+    position: relative;
+    z-index: 4;
+  }
+
+  .char-opt {
+    flex: 1;
+    min-height: 42px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+  }
+
+  .char-opt:active {
+    transform: scale(0.96);
+  }
+
+  .char-opt.active {
+    background: var(--accent);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(217, 93, 71, 0.32);
+  }
+
+  .char-select-label {
+    margin: 14px 0 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+
+  .install-card .char-select {
+    margin: 8px auto 0;
+    max-width: 100%;
+    background: rgba(255, 255, 255, 0.62);
+    box-shadow: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .install-card .char-select {
+      background: rgba(255, 255, 255, 0.08);
+    }
   }
 
   /* 캐릭터 무대 */
@@ -806,22 +871,28 @@
   <section class="install-card" id="installCard" aria-labelledby="installTitle">
     <p class="install-badge">2027 새해 선물 · 안드로이드 앱</p>
     <h1 class="install-title" id="installTitle">인철님의 2027 새해 캐릭터 · 앱 설치</h1>
-    <p class="install-desc">홈 화면 가득 빨간 머리 캐릭터가 살아 움직이고, 브금이 흘러나오는 라이브 배경화면 앱이에요.</p>
+    <p class="install-desc">홈 화면 가득 빨간 머리(3D) 또는 한복 캐릭터가 살아 움직이고, 브금이 흘러나오는 라이브 배경화면 앱이에요. 두 캐릭터 중 좋아하는 쪽을 골라 적용하세요.</p>
+
+    <p class="char-select-label">받을 캐릭터 고르기</p>
+    <div class="char-select" id="installCharSelect" role="tablist" aria-label="받을 캐릭터 선택">
+      <button type="button" class="char-opt active" data-char="redhair" role="tab" aria-selected="true">빨간 머리 (3D)</button>
+      <button type="button" class="char-opt" data-char="hanbok" role="tab" aria-selected="false">한복 캐릭터</button>
+    </div>
 
     <a class="apk-btn" id="apkDownloadBtn" href="https://github.com/incheol-redhair/redhair-character-app/releases/download/latest/redhair-character.apk">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       <span>안드로이드 앱(.apk) 받기</span>
     </a>
-    <p class="apk-meta"><strong>v3.0.0</strong> · 안드로이드 7.0 이상 · 빨간 머리 캐릭터 라이브 배경화면</p>
+    <p class="apk-meta"><strong>v4.0.0</strong> · 안드로이드 7.0 이상 · 캐릭터 2종(빨간 머리 3D · 한복) 라이브 배경화면 · 고정 서명 키 지원</p>
 
     <div class="whats-new">
-      <p class="whats-new-title">v3.0.0 새로워진 점</p>
+      <p class="whats-new-title">v4.0.0 새로워진 점</p>
       <ul>
-        <li>걷기→정면 정지 모션 — 인사하고 걸어 나갔다가 다시 정면 중앙에 서서 웃어요</li>
-        <li>부위별 터치 대사 — 머리·얼굴·손·몸·발 5부위 × 4종, 누른 자리에서 반짝이가 톡</li>
-        <li>신정·설날 전용 새해 인사 — 1월 1일과 설날 연휴에만 새해 인사가 나와요</li>
-        <li>절전 해제·새 화면 복귀 인사 — 돌아오면 반겨 주고, 5초 넘게 가려졌다 돌아오면 처음부터 다시 재생</li>
-        <li>말풍선 옆에 [머리]·[얼굴]·[손]·[몸]·[발] 작은 부위 이름표 칩이 톡 나타나요</li>
+        <li>2캐릭터 선택·적용 — 빨간 머리 (3D) / 한복 캐릭터를 골라 홈 화면에 바로 적용</li>
+        <li>3D 빨간 머리 캐릭터 — 입체감 있는 빨간 머리 캐릭터, 성숙한 목소리 인사 + 오르골 브금</li>
+        <li>한복 캐릭터 — 땋은 머리·꽃 머리핀·꽃자수 치마, 목소리 없이 잔잔한 오르골 브금만</li>
+        <li>부위별 터치 대사 — 머리·얼굴·손·몸·발 5부위 × 4종, 캐릭터마다 다른 대사</li>
+        <li>고정 서명 키 지원 — 같은 키로 서명해 기존 앱 위에 덮어 설치(인플레이스 업데이트)</li>
       </ul>
     </div>
 
@@ -843,8 +914,8 @@
       <li>
         <span class="step-num">3</span>
         <span class="step-text">
-          <span class="step-title">앱을 열고 '적용하기' 누르기</span>
-          <span class="step-sub">홈 화면으로 나오면 빨간 머리 캐릭터가 살아 움직이며 새해 인사를 건네요. 원래 배경으로 돌아가고 싶을 땐 '적용 해제'를 누르면 돼요.</span>
+          <span class="step-title">앱을 열고 캐릭터 고른 뒤 '적용하기' 누르기</span>
+          <span class="step-sub">'빨간 머리 (3D)' 또는 '한복 캐릭터'를 고르고 '적용하기'를 누르세요. 홈 화면으로 나오면 고른 캐릭터가 살아 움직여요. 원래 배경으로 돌아가고 싶을 땐 '적용 해제'를 누르면 돼요.</span>
         </span>
       </li>
     </ol>
@@ -867,15 +938,17 @@
   </header>
 
   <section class="stage-wrap">
+    <div class="char-select" id="stageCharSelect" role="tablist" aria-label="캐릭터 선택">
+      <button type="button" class="char-opt active" data-char="redhair" role="tab" aria-selected="true">빨간 머리 (3D)</button>
+      <button type="button" class="char-opt" data-char="hanbok" role="tab" aria-selected="false">한복 캐릭터</button>
+    </div>
     <div class="bubble-row">
       <span class="part-tag" id="partTag" hidden>[머리]</span>
       <div class="speech-bubble" id="speechBubble" aria-live="polite">좋은 아침이에요, 인철님! 오늘도 따뜻한 하루 보내세요!</div>
     </div>
 
     <div class="character-frame" id="characterFrame" role="button" tabindex="0" aria-label="캐릭터 눌러서 인사 받기">
-      <video id="charVideo" class="character-media hidden" playsinline loop muted preload="auto" poster="character.png" aria-label="빨간 머리 여자 캐릭터 움직이는 배경">
-        <source src="character.mp4" type="video/mp4">
-      </video>
+      <video id="charVideo" class="character-media hidden" playsinline loop muted preload="auto" poster="character.png" src="character.mp4" aria-label="빨간 머리 여자 캐릭터 움직이는 배경"></video>
       <img id="charPhoto" class="character-media" src="character.png" alt="빨간 머리 여자 캐릭터 배경 이미지">
 
       <button type="button" class="sound-chip" id="soundBtn" aria-label="소리 켜짐">
@@ -918,9 +991,7 @@
 
 <!-- 풀스크린 라이브 배경 오버레이 -->
 <div class="live-overlay" id="liveOverlay" aria-hidden="true">
-  <video id="liveOverlayVideo" class="live-overlay-video" playsinline loop preload="auto" poster="character.png">
-    <source src="character.mp4" type="video/mp4">
-  </video>
+  <video id="liveOverlayVideo" class="live-overlay-video" playsinline loop preload="auto" poster="character.png" src="character.mp4"></video>
   <div class="live-overlay-controls">
     <button type="button" class="live-pill" id="liveSoundBtn">소리 끄기</button>
     <button type="button" class="live-pill" id="liveCloseBtn">돌아가기</button>
@@ -981,11 +1052,120 @@
       return false;
     }
 
+    // v4.0.0: 캐릭터 2종 데이터 — 빨간 머리 (3D) / 한복 캐릭터 (Android GreetingHelper 와 같은 대사)
+    const CHARACTERS = {
+      redhair: {
+        key: "redhair",
+        label: "빨간 머리 (3D)",
+        toast: "빨간 머리 (3D) 캐릭터로 바꿨어요",
+        video: "character.mp4",
+        poster: "character.png",
+        videoFile: "빨간머리-캐릭터-움직이는배경.mp4",
+        photoFile: "빨간머리-캐릭터-배경.png",
+        videoAria: "빨간 머리 여자 캐릭터 움직이는 배경",
+        photoAlt: "빨간 머리 여자 캐릭터 배경 이미지",
+        subLabel: "2027 새해 라이브 배경",
+        morning: "좋은 아침이에요, 인철님! 오늘도 따뜻한 하루 보내세요!",
+        afternoon: "반가워요, 인철님! 오늘도 기분 좋은 하루 보내세요!",
+        evening: "오늘 하루도 고생 많으셨어요, 인철님! 편안한 밤 되세요!",
+        touch: {
+          "머리": [
+            "머리 쓰담쓰담! 기분 좋아요, 인철님!",
+            "앗, 머리 헝클어졌나 봐요~ 살살 쓸어 주세요!",
+            "보송보송한 빨간 머리, 만져 주셔서 기뻐요!",
+            "머리 위에 별이 반짝! 오늘도 좋은 일만 가득하세요!"
+          ],
+          "얼굴": [
+            "볼 톡! 인철님, 저 여기 있어요~",
+            "앙, 간지러워요~ 얼굴에 하트가 콕!",
+            "까알갛게 웃는 얼굴 보니 기분 좋아요!",
+            "얼굴 한번 봐 주셨네요, 오늘 더 예쁘게 웃어 볼게요!"
+          ],
+          "손": [
+            "하이파이브! 짝! 오늘도 힘내세요!",
+            "손 잡아 주셔서 따뜻해요, 인철님!",
+            "에이, 짝! 우리 인사했어요~ 또 만나요!",
+            "손끝까지 반짝반짝! 좋은 기운 받아 가세요!"
+          ],
+          "몸": [
+            "멜빵바지 어때요? 편하고 귀엽죠!",
+            "응원해 주셔서 고마워요! 오늘도 파이팅!",
+            "포근한 니트 덕분에 따뜻해요~",
+            "인철님 곁에서 든든하게 서 있을게요!"
+          ],
+          "발": [
+            "발끝 톡! 지금 막 걸어 왔어요~",
+            "한 걸음, 두 걸음! 인철님 쪽으로 갈게요!",
+            "분홍 운동화, 귀엽죠? 신나게 걸어 볼까요!",
+            "다리야 힘내라! 오늘도 가볍게 출발해요!"
+          ]
+        }
+      },
+      hanbok: {
+        key: "hanbok",
+        label: "한복 캐릭터",
+        toast: "한복 캐릭터로 바꿨어요",
+        video: "hanbok.mp4",
+        poster: "hanbok.png",
+        videoFile: "한복-캐릭터-움직이는배경.mp4",
+        photoFile: "한복-캐릭터-배경.png",
+        videoAria: "한복 입은 여자 캐릭터 움직이는 배경",
+        photoAlt: "한복 입은 여자 캐릭터 배경 이미지",
+        subLabel: "2027 새해 라이브 배경 · 한복",
+        morning: "좋은 아침이에요, 인철님! 한복 곱게 차려입고 인사드려요!",
+        afternoon: "반가워요, 인철님! 살랑살랑 한복 소매 흔들며 왔어요!",
+        evening: "오늘 하루도 고생 많으셨어요, 인철님! 편안한 밤 되세요!",
+        touch: {
+          "머리": [
+            "땋은 머리랑 꽃 머리핀 예쁘죠! 쓰담쓰담 고마워요~",
+            "앗, 꽃 머리핀 살짝 흔들렸어요~ 예쁘게 해 드릴게요!",
+            "땋은 머리 보송보송하게 잘 땄어요, 인철님!",
+            "머리 위에 꽃이 반짝! 오늘도 예쁜 하루 보내세요!"
+          ],
+          "얼굴": [
+            "볼 톡! 한복 입으니 얼굴이 더 환해 보이나요?",
+            "앙, 간지러워요~ 발그레한 볼에 하트가 콕!",
+            "수줍게 웃는 얼굴 어때요, 인철님?",
+            "얼굴 봐 주셔서 감사해요! 더 환하게 웃어 볼게요!"
+          ],
+          "손": [
+            "하이파이브! 고운 한복 소매가 살랑~",
+            "손 잡아 주셔서 따뜻해요, 인철님!",
+            "깍지 끼고 세배 한번 올려 볼까요? 복 많이 받으세요!",
+            "손끝까지 곱게 다듬었어요! 좋은 기운 받아 가세요!"
+          ],
+          "몸": [
+            "한복 저고리·꽃자수 치마 어때요? 곱죠!",
+            "고운 저고리 색감 마음에 드시나요?",
+            "꽃자수 치마가 살랑살랑~ 예쁘게 봐 주셔서 감사해요!",
+            "인철님 곁에 곱게 서 있을게요!"
+          ],
+          "발": [
+            "살랑살랑 걸어 왔어요~ 발끝 톡!",
+            "한 걸음, 두 걸음! 고운 버선 신고 인철님 쪽으로 갈게요!",
+            "꽃신 소리 들리셨나요? 예쁘게 걸어 볼까요!",
+            "치맛자락 살랑이며 오늘도 가볍게 출발해요!"
+          ]
+        }
+      }
+    };
+
+    let selectedCharacter = "redhair";
+
+    function normalizeCharacter(value) {
+      return value === "hanbok" ? "hanbok" : "redhair";
+    }
+
+    function charInfo() {
+      return CHARACTERS[selectedCharacter] || CHARACTERS.redhair;
+    }
+
     function getTimeOfDayGreeting(now) {
       const hour = kstDateInfo(now).hour;
-      if (hour >= 5 && hour < 12) return "좋은 아침이에요, 인철님! 오늘도 따뜻한 하루 보내세요!";
-      if (hour >= 12 && hour < 18) return "반가워요, 인철님! 오늘도 기분 좋은 하루 보내세요!";
-      return "오늘 하루도 고생 많으셨어요, 인철님! 편안한 밤 되세요!";
+      const info = charInfo();
+      if (hour >= 5 && hour < 12) return info.morning;
+      if (hour >= 12 && hour < 18) return info.afternoon;
+      return info.evening;
     }
 
     function getEntryGreeting(slot) {
@@ -1002,39 +1182,7 @@
 
     const GREETING_SLOT_COUNT = SEASONAL_GREETINGS.length;
 
-    // v3.0.0: 부위별 터치 대사 — 5부위 × 4종 (Android GreetingHelper 와 같은 히트박스·대사)
-    const TOUCH_LINES = {
-      "머리": [
-        "머리 쓰담쓰담! 기분 좋아요, 인철님!",
-        "앗, 머리 헝클어졌나 봐요~ 살살 쓸어 주세요!",
-        "보송보송한 빨간 머리, 만져 주셔서 기뻐요!",
-        "머리 위에 별이 반짝! 오늘도 좋은 일만 가득하세요!"
-      ],
-      "얼굴": [
-        "볼 톡! 인철님, 저 여기 있어요~",
-        "앙, 간지러워요~ 얼굴에 하트가 콕!",
-        "까알갛게 웃는 얼굴 보니 기분 좋아요!",
-        "얼굴 한번 봐 주셨네요, 오늘 더 예쁘게 웃어 볼게요!"
-      ],
-      "손": [
-        "하이파이브! 짝! 오늘도 힘내세요!",
-        "손 잡아 주셔서 따뜻해요, 인철님!",
-        "에이, 짝! 우리 인사했어요~ 또 만나요!",
-        "손끝까지 반짝반짝! 좋은 기운 받아 가세요!"
-      ],
-      "몸": [
-        "멜빵바지 어때요? 편하고 귀엽죠!",
-        "응원해 주셔서 고마워요! 오늘도 파이팅!",
-        "포근한 니트 덕분에 따뜻해요~",
-        "인철님 곁에서 든든하게 서 있을게요!"
-      ],
-      "발": [
-        "발끝 톡! 지금 막 걸어 왔어요~",
-        "한 걸음, 두 걸음! 인철님 쪽으로 갈게요!",
-        "분홍 운동화, 귀엽죠? 신나게 걸어 볼까요!",
-        "다리야 힘내라! 오늘도 가볍게 출발해요!"
-      ]
-    };
+    // v3.0.0: 부위별 터치 히트박스 (Android GreetingHelper 와 같은 5부위)
     const partTapIndex = { "머리": 0, "얼굴": 0, "손": 0, "몸": 0, "발": 0 };
 
     // Android GreetingHelper.bodyPartFor 와 같은 히트박스
@@ -1070,6 +1218,8 @@
     const subLabel = document.getElementById("subLabel");
     const toast = document.getElementById("toast");
     const webPreviewBtn = document.getElementById("webPreviewBtn");
+    const stageCharSelect = document.getElementById("stageCharSelect");
+    const installCharSelect = document.getElementById("installCharSelect");
 
     let toastTimer = null;
     let currentMode = "photo";
@@ -1094,16 +1244,96 @@
       if (tapCount > 0) {
         subLabel.textContent = "지금까지 " + tapCount + "번 인사 나눴어요";
       } else {
-        subLabel.textContent = "2027 새해 라이브 배경";
+        subLabel.textContent = charInfo().subLabel;
       }
     }
 
     function updateDownloadLink() {
       const isVideo = currentMode === "video";
-      downloadBtn.href = isVideo ? "character.mp4" : "character.png";
-      downloadBtn.setAttribute("download", isVideo ? "빨간머리-캐릭터-움직이는배경.mp4" : "빨간머리-캐릭터-배경.png");
+      const info = charInfo();
+      downloadBtn.href = isVideo ? info.video : info.poster;
+      downloadBtn.setAttribute("download", isVideo ? info.videoFile : info.photoFile);
       downloadLabel.textContent = isVideo ? "영상 저장" : "사진 저장";
     }
+
+    // v4.0.0: 캐릭터 선택 — 미리보기 그림·영상·인사말·터치 대사·다운로드 링크를 새 캐릭터로 바꿔요
+    function applyCharacter(character, save, silent) {
+      const normalized = normalizeCharacter(character);
+      const changed = normalized !== selectedCharacter;
+      const info = CHARACTERS[normalized];
+      selectedCharacter = normalized;
+
+      // 버튼 강조 상태 맞추기 (무대 + 설치 카드)
+      [stageCharSelect, installCharSelect].forEach((sel) => {
+        if (!sel) return;
+        sel.querySelectorAll(".char-opt").forEach((btn) => {
+          const active = btn.getAttribute("data-char") === normalized;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-selected", String(active));
+        });
+      });
+
+      // 영상·포스터·이미지 교체
+      if (charVideo.getAttribute("src") !== info.video) {
+        charVideo.pause();
+        charVideo.setAttribute("src", info.video);
+        charVideo.load();
+      }
+      charVideo.setAttribute("poster", info.poster);
+      charVideo.setAttribute("aria-label", info.videoAria);
+      charPhoto.setAttribute("src", info.poster);
+      charPhoto.setAttribute("alt", info.photoAlt);
+      if (liveOverlayVideo.getAttribute("src") !== info.video) {
+        liveOverlayVideo.setAttribute("src", info.video);
+        liveOverlayVideo.load();
+      }
+      liveOverlayVideo.setAttribute("poster", info.poster);
+
+      // 부위별 대사 순서와 첫 인사도 새 캐릭터에 맞춰 초기화
+      Object.keys(partTapIndex).forEach((k) => { partTapIndex[k] = 0; });
+      greetSlot = 0;
+      lastShownPart = null;
+      if (partTag) partTag.hidden = true;
+      speechBubble.textContent = getEntryGreeting(0);
+
+      updateDownloadLink();
+      updateSubLabel();
+      if (save) {
+        try { localStorage.setItem("selected_character", normalized); } catch (e) {}
+      }
+
+      if (!silent) {
+        if (currentMode === "video") {
+          charVideo.muted = !isSoundOn;
+          const p = charVideo.play();
+          if (p && p.catch) p.catch(() => {});
+        }
+        if (liveOverlay.classList.contains("open")) {
+          try { liveOverlayVideo.currentTime = 0; } catch (e) {}
+          liveOverlayVideo.muted = !isLiveSoundOn;
+          liveOverlayVideo.play().catch(() => {});
+        }
+        if (changed) {
+          popSpeechBubble();
+          bounceStage();
+          spawnBurst(null, null);
+          showToast(info.toast + " · 적용하기로 홈 화면에 적용");
+        }
+      }
+    }
+
+    function bindCharSelect(sel) {
+      if (!sel) return;
+      sel.querySelectorAll(".char-opt").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const next = btn.getAttribute("data-char");
+          if (next === selectedCharacter) return;
+          applyCharacter(next, true, false);
+        });
+      });
+    }
+    bindCharSelect(stageCharSelect);
+    bindCharSelect(installCharSelect);
 
     function applyMode(mode, save) {
       currentMode = mode === "photo" ? "photo" : "video";
@@ -1228,7 +1458,7 @@
       partTapIndex[part] = index + 1;
       lastShownPart = part;
 
-      const lines = TOUCH_LINES[part];
+      const lines = charInfo().touch[part];
       speechBubble.textContent = lines[index % lines.length];
       showPartTag(part);
       finishTapFeedback(clientX, clientY);
@@ -1238,8 +1468,10 @@
     try {
       const savedMode = localStorage.getItem("view_mode");
       const savedCount = parseInt(localStorage.getItem("tap_count") || "", 10);
+      const savedChar = localStorage.getItem("selected_character");
       if (savedMode === "photo" || savedMode === "video") currentMode = savedMode;
       if (!isNaN(savedCount) && savedCount > 0) tapCount = savedCount;
+      if (savedChar === "redhair" || savedChar === "hanbok") selectedCharacter = savedChar;
     } catch (e) {}
 
     // 첫 말풍선은 신정·설날이면 새해 인사, 평소엔 시간대별 인사
@@ -1248,6 +1480,7 @@
     speechBubble.textContent = getEntryGreeting(0);
     if (partTag) partTag.hidden = true;
 
+    applyCharacter(selectedCharacter, false, true);
     applyMode(currentMode, false);
     updateSoundUI();
     updateSubLabel();

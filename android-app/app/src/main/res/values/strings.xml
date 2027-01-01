@@ -4,8 +4,15 @@
     <string name="wallpaper_label">빨간 머리 캐릭터 라이브 배경</string>
     <string name="wallpaper_desc">인철님의 2027 새해 빨간 머리 캐릭터가 움직이고 노래가 흐르는 라이브 배경화면</string>
 
-    <string name="subtitle">2027 새해 라이브 배경</string>
+    <string name="subtitle">2027 새해 라이브 배경 · 캐릭터 2종</string>
     <string name="character_desc">빨간 머리 여자 캐릭터 그림. 머리·얼굴·손·몸·발을 누르면 부위별 인사를 해요</string>
+    <string name="character_desc_hanbok">한복 입은 여자 캐릭터 그림. 머리·얼굴·손·몸·발을 누르면 부위별 인사를 해요</string>
+
+    <!-- v4.0.0 캐릭터 선택 버튼 -->
+    <string name="character_redhair">빨간 머리 (3D)</string>
+    <string name="character_hanbok">한복 캐릭터</string>
+    <string name="toast_character_redhair">빨간 머리 (3D) 캐릭터로 바꿨어요</string>
+    <string name="toast_character_hanbok">한복 캐릭터로 바꿨어요</string>
 
     <!-- 첫 말풍선 자리표시자 (실제 인사는 GreetingHelper 가 신정·설날/시간대에 맞춰 정해요) -->
     <string name="greeting_placeholder">안녕하세요, 인철님!</string>
@@ -26,8 +33,8 @@
     <string name="clear_wallpaper">적용 해제</string>
     <string name="apply_caption">눌러서 라이브 배경화면으로 적용 · \'적용 해제\'를 누르면 원래 기본 배경으로 돌아가요</string>
     <string name="sound_title">배경화면 소리(브금) 켜기</string>
-    <string name="sound_desc">홈 화면에서 노래가 흘러나와요</string>
-    <string name="footer_note">적용한 뒤 홈 화면으로 나가면 빨간 머리 캐릭터가 살아 움직여요! 머리·얼굴·손·몸·발을 톡 눌러 보세요.</string>
+    <string name="sound_desc">선택한 캐릭터의 노래가 흘러나와요</string>
+    <string name="footer_note">고른 캐릭터가 홈 화면에서 살아 움직여요! 머리·얼굴·손·몸·발을 톡 눌러 보세요.</string>
 
     <string name="toast_sound_on">배경화면 소리를 켰어요</string>
     <string name="toast_sound_off">배경화면 소리를 껐어요</string>

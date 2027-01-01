@@ -40,14 +40,23 @@ import java.util.List;
  *   다시 재생해 캐릭터가 정면 인사 자세로 맞이합니다.
  * - v3.0.0: 홈 화면 터치 위치(정규화 nx, ny)를 머리·얼굴·손·몸·발 5부위로 나눠 부위별 대사
  *   4종을 순환 토스트로 보여 줍니다 (700ms 디바운스, "[머리] …" 형식).
+ * - v4.0.0: SharedPreferences selected_character ("redhair" | "hanbok", 기본 "redhair")를 읽어
+ *   res/raw/character_video.mp4 (빨간 머리 3D) 또는 res/raw/hanbok_video.mp4 (한복 캐릭터)를
+ *   재생합니다. 앱에서 캐릭터를 바꾸면 OnSharedPreferenceChangeListener(그리고 updateCharacter)로
+ *   이미 실행 중인 배경화면도 MediaPlayer 소스를 바로 바꿔 처음(0초)부터 다시 재생합니다.
+ *   오류 폴백 그림과 터치·복귀 인사도 선택한 캐릭터에 맞춰 바뀝니다.
  */
 public class CharacterWallpaperService extends WallpaperService {
 
     private static final String TAG = "RedhairWallpaper";
 
-    /** SharedPreferences 파일 이름과 소리 설정 키 (MainActivity 와 공유) */
+    /** SharedPreferences 파일 이름과 소리·캐릭터 설정 키 (MainActivity 와 공유) */
     public static final String PREFS_NAME = "redhair_prefs";
     public static final String KEY_SOUND = "sound_enabled";
+    public static final String KEY_CHARACTER = "selected_character";
+    public static final String CHARACTER_REDHAIR = GreetingHelper.CHARACTER_REDHAIR;
+    public static final String CHARACTER_HANBOK = GreetingHelper.CHARACTER_HANBOK;
+    public static final String DEFAULT_CHARACTER = CHARACTER_REDHAIR;
 
     private static final float DUCK_VOLUME = 0.25f;
 
@@ -73,6 +82,22 @@ public class CharacterWallpaperService extends WallpaperService {
         }
     }
 
+    /** 앱 화면에서 캐릭터를 바꿨을 때, 살아 있는 모든 배경화면 엔진의 영상을 즉시 바꿔 재생 */
+    public static void updateCharacter(String character) {
+        List<CharacterEngine> copy;
+        synchronized (ACTIVE_ENGINES) {
+            copy = new ArrayList<>(ACTIVE_ENGINES);
+        }
+        for (CharacterEngine engine : copy) {
+            engine.applyCharacterPreference(character);
+        }
+    }
+
+    /** selected_character 값을 redhair / hanbok 중 하나로 정리 */
+    public static String normalizeCharacter(String character) {
+        return GreetingHelper.normalizeCharacter(character);
+    }
+
     @Override
     public Engine onCreateEngine() {
         return new CharacterEngine();
@@ -88,6 +113,9 @@ public class CharacterWallpaperService extends WallpaperService {
 
         private MediaPlayer player;
         private SurfaceHolder surfaceHolder;
+
+        // v4.0.0: 지금 재생 중인 캐릭터 (redhair | hanbok)
+        private String selectedCharacter = DEFAULT_CHARACTER;
 
         private boolean prepared = false;
         private boolean visible = false;
@@ -128,6 +156,7 @@ public class CharacterWallpaperService extends WallpaperService {
         CharacterEngine() {
             prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
             soundEnabled = prefs.getBoolean(KEY_SOUND, true);
+            selectedCharacter = normalizeCharacter(prefs.getString(KEY_CHARACTER, DEFAULT_CHARACTER));
             audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && audioManager != null) {
                 AudioAttributes attributes = new AudioAttributes.Builder()
@@ -259,7 +288,7 @@ public class CharacterWallpaperService extends WallpaperService {
             lastEntryGreetingTime = now;
             try {
                 Toast.makeText(CharacterWallpaperService.this,
-                        GreetingHelper.getEntryGreeting(), Toast.LENGTH_SHORT).show();
+                        GreetingHelper.getEntryGreeting(selectedCharacter, 0), Toast.LENGTH_SHORT).show();
             } catch (Exception e) {
                 Log.w(TAG, "복귀 인사 토스트 표시 실패", e);
             }
@@ -324,7 +353,7 @@ public class CharacterWallpaperService extends WallpaperService {
             partTapIndex[part.ordinal()] = index + 1;
             try {
                 Toast.makeText(CharacterWallpaperService.this,
-                        GreetingHelper.getTouchToast(part, index), Toast.LENGTH_SHORT).show();
+                        GreetingHelper.getTouchToast(selectedCharacter, part, index), Toast.LENGTH_SHORT).show();
             } catch (Exception e) {
                 Log.w(TAG, "부위별 인사 토스트 표시 실패", e);
             }
@@ -345,7 +374,46 @@ public class CharacterWallpaperService extends WallpaperService {
                         applySoundPreference(enabled);
                     }
                 });
+            } else if (KEY_CHARACTER.equals(key)) {
+                final String character = normalizeCharacter(
+                        sharedPreferences.getString(KEY_CHARACTER, DEFAULT_CHARACTER));
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        applyCharacterPreference(character);
+                    }
+                });
             }
+        }
+
+        // ---------------------------------------------------------------- 캐릭터 선택
+
+        /**
+         * 앱에서 고른 캐릭터로 배경화면 영상을 바로 바꿔요.
+         * 이미 재생 중이던 MediaPlayer 를 정리하고 새 res/raw 영상을 0초부터 준비·재생합니다.
+         * (실행 중인 라이브 배경화면도 앱에서 누르자마자 즉시 바뀜)
+         */
+        void applyCharacterPreference(String character) {
+            if (released) {
+                return;
+            }
+            String normalized = normalizeCharacter(character);
+            if (normalized.equals(selectedCharacter)) {
+                return;
+            }
+            selectedCharacter = normalized;
+            // 이전 캐릭터의 정적 폴백 그림과 재생 상태를 모두 비우고 새 영상으로 다시 시작
+            releaseFallbackBitmap();
+            fallbackMode = false;
+            releasePlayer();
+            if (surfaceHolder != null && surfaceHolder.getSurface() != null
+                    && surfaceHolder.getSurface().isValid()) {
+                startPlayer();
+            }
+        }
+
+        private boolean isHanbokSelected() {
+            return CHARACTER_HANBOK.equals(selectedCharacter);
         }
 
         // ---------------------------------------------------------------- 소리 설정
@@ -502,7 +570,8 @@ public class CharacterWallpaperService extends WallpaperService {
                         .build();
                 mp.setAudioAttributes(attributes);
 
-                AssetFileDescriptor afd = getResources().openRawResourceFd(R.raw.character_video);
+                int videoRes = isHanbokSelected() ? R.raw.hanbok_video : R.raw.character_video;
+                AssetFileDescriptor afd = getResources().openRawResourceFd(videoRes);
                 try {
                     mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
                 } finally {
@@ -625,8 +694,10 @@ public class CharacterWallpaperService extends WallpaperService {
             try {
                 BitmapFactory.Options options = new BitmapFactory.Options();
                 options.inSampleSize = 2;
-                fallbackBitmap = BitmapFactory.decodeResource(getResources(),
-                        R.drawable.character_preview, options);
+                int previewRes = isHanbokSelected()
+                        ? R.drawable.hanbok_preview
+                        : R.drawable.character_preview;
+                fallbackBitmap = BitmapFactory.decodeResource(getResources(), previewRes, options);
             } catch (Exception e) {
                 Log.w(TAG, "정적 폴백 이미지 디코딩 실패", e);
                 fallbackBitmap = null;
@@ -675,7 +746,7 @@ public class CharacterWallpaperService extends WallpaperService {
                 float left = (width - drawWidth) / 2f;
                 float top = (height - drawHeight) / 2f;
 
-                canvas.drawColor(0xFFE7D7FB);
+                canvas.drawColor(isHanbokSelected() ? 0xFFCBBFD3 : 0xFFE7D7FB);
                 canvas.drawBitmap(bitmap, null,
                         new RectF(left, top, left + drawWidth, top + drawHeight),
                         fallbackPaint);

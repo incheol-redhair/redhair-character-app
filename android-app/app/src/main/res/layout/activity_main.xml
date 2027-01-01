@@ -74,6 +74,49 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- v4.0.0 캐릭터 선택: 빨간 머리 (3D) / 한복 캐릭터 -->
+        <LinearLayout
+            android:id="@+id/characterSelector"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_selector_track"
+            android:elevation="2dp"
+            android:orientation="horizontal"
+            android:padding="4dp">
+
+            <TextView
+                android:id="@+id/selectRedhairBtn"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_selector_active"
+                android:clickable="true"
+                android:contentDescription="@string/character_redhair"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/character_redhair"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/selectHanbokBtn"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_selector_inactive"
+                android:clickable="true"
+                android:contentDescription="@string/character_hanbok"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/character_hanbok"
+                android:textColor="@color/ink_soft"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
         <!-- 말풍선 옆에 톡 나타나는 부위 이름표 칩([머리]·[얼굴]·[손]·[몸]·[발]) + 말풍선 -->
         <LinearLayout
             android:layout_width="wrap_content"

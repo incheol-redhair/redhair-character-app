@@ -22,17 +22,22 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.Arrays;
+
 /**
- * 빨간 머리 캐릭터 앱의 첫 화면 (v3.0.0).
+ * 빨간 머리 캐릭터 앱의 첫 화면 (v4.0.0).
+ * - v4.0.0: 캐릭터 선택 버튼 '빨간 머리 (3D)' / '한복 캐릭터' ("selected_character" 저장,
+ *   기본 "redhair"). 누르면 미리보기 그림·인사말·터치 대사가 바뀌고, 실행 중인 라이브
+ *   배경화면도 CharacterWallpaperService.updateCharacter() 로 즉시 새 영상으로 바뀜
  * - 상단 적용 상태 배지: WallpaperManager.getWallpaperInfo() 로 이 앱의 라이브 배경화면이
  *   지금 적용 중인지 확인해 '● 배경화면 적용 중' / '○ 미적용' 표시 (onResume·적용/해제 후 갱신)
  * - 소리 상태 칩: '🔊 소리 켜짐' / '🔇 무음' (SharedPreferences redhair_prefs / sound_enabled 와 동기화, 기본 ON)
- * - 말풍선: GreetingHelper.getEntryGreeting() — 신정·설날에만 새해 인사, 평소엔 시간대별 인사
+ * - 말풍선: GreetingHelper.getEntryGreeting(character, slot) — 신정·설날에만 새해 인사, 평소엔 시간대별 인사
  * - 정지 이미지 캐릭터 (숨쉬기 애니메이션 1.0↔1.025)
  * - 캐릭터를 톡 누르면 누른 위치(정규화 nx, ny)를 머리·얼굴·손·몸·발 5부위로 나눠
  *   부위별 대사 4종을 순환하고, 누른 자리에서 반짝이가 퍼지며 말풍선 옆에 [머리] 같은
  *   작은 부위 이름표 칩이 톡 나타나요 (700ms 디바운스)
- * - '적용하기' 버튼 → CharacterWallpaperService 라이브 배경화면 설정 화면 열기
+ * - '적용하기' 버튼 → 고른 캐릭터를 저장한 뒤 CharacterWallpaperService 라이브 배경화면 설정 화면 열기
  * - '적용 해제' 버튼 → WallpaperManager.clear() 로 원래 기본 배경화면으로 복귀
  *   (Android 14·일부 삼성 기기에서 예외가 나면 기본 배경화면 선택 화면/안내 토스트로 대체)
  */
@@ -53,7 +58,12 @@ public class MainActivity extends Activity {
     private FrameLayout characterFrame;
     private ImageView characterImage;
     private TextView hintLine;
+    private TextView selectRedhairBtn;
+    private TextView selectHanbokBtn;
     private Switch soundSwitch;
+
+    /** v4.0.0: 지금 고른 캐릭터 ("redhair" | "hanbok", SharedPreferences selected_character) */
+    private String selectedCharacter = CharacterWallpaperService.DEFAULT_CHARACTER;
 
     /** 말풍선 인사 슬롯 (신정·설날 새해 인사 4줄 순환용, 평소에는 0) */
     private int greetSlot = 0;
@@ -81,14 +91,23 @@ public class MainActivity extends Activity {
         characterFrame = findViewById(R.id.characterFrame);
         characterImage = findViewById(R.id.characterImage);
         hintLine = findViewById(R.id.hintLine);
+        selectRedhairBtn = findViewById(R.id.selectRedhairBtn);
+        selectHanbokBtn = findViewById(R.id.selectHanbokBtn);
         soundSwitch = findViewById(R.id.soundSwitch);
         TextView applyBtn = findViewById(R.id.applyWallpaperBtn);
         TextView clearBtn = findViewById(R.id.clearWallpaperBtn);
 
+        // v4.0.0: 저장된 캐릭터 복원 (기본 빨간 머리 3D)
+        selectedCharacter = CharacterWallpaperService.normalizeCharacter(
+                prefs.getString(CharacterWallpaperService.KEY_CHARACTER, CharacterWallpaperService.DEFAULT_CHARACTER));
+        updateCharacterUi();
+        selectRedhairBtn.setOnClickListener(v -> selectCharacter(CharacterWallpaperService.CHARACTER_REDHAIR));
+        selectHanbokBtn.setOnClickListener(v -> selectCharacter(CharacterWallpaperService.CHARACTER_HANBOK));
+
         // 첫 말풍선은 신정·설날이면 새해 인사, 평소엔 시간대별 인사
         greetSlot = 0;
         lastShownPart = null;
-        speechBubble.setText(GreetingHelper.getEntryGreeting(greetSlot));
+        speechBubble.setText(GreetingHelper.getEntryGreeting(selectedCharacter, greetSlot));
         partTag.setVisibility(View.GONE);
         tapCount = prefs.getInt(KEY_TAP_COUNT, 0);
         updateHint();
@@ -115,6 +134,9 @@ public class MainActivity extends Activity {
         soundChip.setOnClickListener(v -> soundSwitch.setChecked(!soundSwitch.isChecked()));
 
         applyBtn.setOnClickListener(v -> {
+            // 적용하기 전에 고른 캐릭터를 한 번 더 저장하고, 실행 중인 배경화면에도 반영
+            prefs.edit().putString(CharacterWallpaperService.KEY_CHARACTER, selectedCharacter).apply();
+            CharacterWallpaperService.updateCharacter(selectedCharacter);
             applyLiveWallpaper();
             // 배경화면 설정 화면에서 돌아오면 onResume 에서 배지가 갱신돼요
             speechBubble.postDelayed(this::refreshWallpaperBadge, 400);
@@ -159,9 +181,20 @@ public class MainActivity extends Activity {
         updateSoundChip(saved);
         refreshWallpaperBadge();
 
+        // 다른 곳에서 캐릭터가 바뀌었을 수 있으니 저장값과 맞추기
+        String savedCharacter = CharacterWallpaperService.normalizeCharacter(
+                prefs.getString(CharacterWallpaperService.KEY_CHARACTER, CharacterWallpaperService.DEFAULT_CHARACTER));
+        if (!savedCharacter.equals(selectedCharacter)) {
+            selectedCharacter = savedCharacter;
+            Arrays.fill(partTapIndex, 0);
+            updateCharacterUi();
+            lastShownPart = null;
+            partTag.setVisibility(View.GONE);
+        }
+
         // 첫 인사가 떠 있으면 돌아왔을 때 날짜·시각이 바뀌었을 수 있으니 갱신
         if (lastShownPart == null) {
-            speechBubble.setText(GreetingHelper.getEntryGreeting(greetSlot));
+            speechBubble.setText(GreetingHelper.getEntryGreeting(selectedCharacter, greetSlot));
         }
         startBreathing();
     }
@@ -183,6 +216,66 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         stopBreathing();
         super.onDestroy();
+    }
+
+    // ---------------------------------------------------------------- 캐릭터 선택 (v4.0.0)
+
+    /** 캐릭터 버튼을 눌렀을 때: 저장 → 미리보기·인사말·대사 교체 → 실행 중 배경화면도 즉시 교체 */
+    private void selectCharacter(String character) {
+        String normalized = CharacterWallpaperService.normalizeCharacter(character);
+        boolean changed = !normalized.equals(selectedCharacter);
+        selectedCharacter = normalized;
+
+        // 선택한 캐릭터를 바로 저장 (적용하기를 누르지 않아도 실행 중 배경화면에 반영)
+        prefs.edit().putString(CharacterWallpaperService.KEY_CHARACTER, normalized).apply();
+        updateCharacterUi();
+
+        if (!changed) {
+            return;
+        }
+
+        // 새 캐릭터에 맞춰 대사 순환과 첫 인사를 처음부터
+        Arrays.fill(partTapIndex, 0);
+        greetSlot = 0;
+        lastShownPart = null;
+        partTag.setVisibility(View.GONE);
+        speechBubble.setText(GreetingHelper.getEntryGreeting(selectedCharacter, greetSlot));
+        animateBubble();
+        bounceCharacter();
+        spawnSparkles(characterFrame.getWidth() / 2f, characterFrame.getHeight() * 0.42f);
+
+        // 이미 실행 중인 라이브 배경화면의 영상도 바로 새 캐릭터로 바꿔 재생
+        CharacterWallpaperService.updateCharacter(selectedCharacter);
+
+        Toast.makeText(this,
+                GreetingHelper.isHanbok(selectedCharacter)
+                        ? R.string.toast_character_hanbok
+                        : R.string.toast_character_redhair,
+                Toast.LENGTH_SHORT).show();
+    }
+
+    /** 선택한 캐릭터에 맞게 미리보기 그림과 버튼 강조 표시를 갱신 */
+    private void updateCharacterUi() {
+        boolean hanbok = GreetingHelper.isHanbok(selectedCharacter);
+        characterImage.setImageResource(hanbok
+                ? R.drawable.hanbok_preview
+                : R.drawable.character_preview);
+        int descRes = hanbok ? R.string.character_desc_hanbok : R.string.character_desc;
+        characterImage.setContentDescription(getString(descRes));
+        characterFrame.setContentDescription(getString(descRes));
+
+        int activeColor = Color.WHITE;
+        int inactiveColor = getColor(R.color.ink_soft);
+        selectRedhairBtn.setBackgroundResource(hanbok
+                ? R.drawable.bg_selector_inactive
+                : R.drawable.bg_selector_active);
+        selectHanbokBtn.setBackgroundResource(hanbok
+                ? R.drawable.bg_selector_active
+                : R.drawable.bg_selector_inactive);
+        selectRedhairBtn.setTextColor(hanbok ? inactiveColor : activeColor);
+        selectHanbokBtn.setTextColor(hanbok ? activeColor : inactiveColor);
+        selectRedhairBtn.setSelected(!hanbok);
+        selectHanbokBtn.setSelected(hanbok);
     }
 
     // ---------------------------------------------------------------- 인사 · 탭
@@ -210,7 +303,7 @@ public class MainActivity extends Activity {
         partTapIndex[part.ordinal()] = index + 1;
         lastShownPart = part;
 
-        speechBubble.setText(GreetingHelper.getTouchGreeting(part, index));
+        speechBubble.setText(GreetingHelper.getTouchGreeting(selectedCharacter, part, index));
         showPartTag(GreetingHelper.getPartLabel(part));
         animateBubble();
         bounceCharacter();
@@ -231,7 +324,7 @@ public class MainActivity extends Activity {
 
         greetSlot = (greetSlot + 1) % GREETING_SLOT_COUNT;
         lastShownPart = null;
-        speechBubble.setText(GreetingHelper.getEntryGreeting(greetSlot));
+        speechBubble.setText(GreetingHelper.getEntryGreeting(selectedCharacter, greetSlot));
         partTag.setVisibility(View.GONE);
         animateBubble();
         bounceCharacter();
