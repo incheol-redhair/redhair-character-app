@@ -1,5 +1,5 @@
 /* 빨간 머리 캐릭터 PWA - service worker */
-const CACHE_NAME = "redhair-character-v2";
+const CACHE_NAME = "redhair-character-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",

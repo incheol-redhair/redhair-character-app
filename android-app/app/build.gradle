@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.incheol.redhair2027'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.incheol.redhair2027"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // MediaPlayer 가 res/raw/character_video.mp4 를 파일 디스크립터(AssetFileDescriptor)로
+    // 바로 읽을 수 있도록 영상/오디오는 압축하지 않고 그대로 APK 에 넣습니다.
+    androidResources {
+        noCompress += ["mp4", "mp3", "webp"]
+    }
+}

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">빨간 머리 캐릭터</string>
+    <string name="wallpaper_label">빨간 머리 캐릭터 라이브 배경</string>
+    <string name="wallpaper_desc">인철님의 2027 새해 빨간 머리 캐릭터가 움직이고 노래가 흐르는 라이브 배경화면</string>
+
+    <string name="subtitle">2027 새해 라이브 배경</string>
+    <string name="character_desc">빨간 머리 여자 캐릭터 그림. 누르면 새해 인사를 해요</string>
+
+    <string name="greeting_0">인철님, 새해 복 많이 받으세요!</string>
+    <string name="greeting_1">행운의 별 하나 드릴게요, 쏙!</string>
+    <string name="greeting_2">오늘처럼 추운 날엔 손발 따뜻하게요!</string>
+    <string name="greeting_3">2027년엔 좋은 일만 가득할 거예요!</string>
+    <string name="greeting_4">로또 대박 기운도 살짝 담아 드려요!</string>
+    <string name="greeting_5">심심할 때 언제든 또 열어 주세요!</string>
+
+    <string name="hint_tap">캐릭터를 톡 눌러 보세요 — 새해 인사가 바뀌어요</string>
+    <string name="hint_tapped">지금까지 %1$d번 인사 나눴어요 · 또 눌러 보세요</string>
+
+    <string name="apply_wallpaper">라이브 배경화면으로 적용하기</string>
+    <string name="sound_title">배경화면 소리(브금) 켜기</string>
+    <string name="sound_desc">홈 화면에서 노래가 흘러나와요</string>
+    <string name="footer_note">적용한 뒤 홈 화면으로 나가면 빨간 머리 캐릭터가 살아 움직여요!</string>
+
+    <string name="toast_sound_on">배경화면 소리를 켰어요</string>
+    <string name="toast_sound_off">배경화면 소리를 껐어요</string>
+    <string name="toast_wallpaper_unavailable">이 기기에서는 라이브 배경화면 설정 화면을 열 수 없어요</string>
+</resources>

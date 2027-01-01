@@ -1,0 +1,4 @@
+// 루트 빌드 스크립트: 안드로이드 애플리케이션 플러그인만 불러옵니다.
+plugins {
+    id 'com.android.application' version '8.3.2' apply false
+}
