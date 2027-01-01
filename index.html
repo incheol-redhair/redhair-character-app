@@ -381,6 +381,92 @@
     flex-shrink: 0;
   }
 
+  /* 풀스크린 라이브 배경 모드 ('적용하기' 누를 때) */
+  .live-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: linear-gradient(160deg, #e7d7fb 0%, #d3e5fb 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+  }
+
+  .live-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .live-overlay-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .live-overlay-controls {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: max(env(safe-area-inset-bottom), 20px);
+    z-index: 52;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 16px;
+  }
+
+  .live-pill {
+    min-height: 46px;
+    padding: 0 18px;
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    border-radius: 999px;
+    background: rgba(47, 35, 66, 0.68);
+    color: #ffffff;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+  }
+
+  .live-pill:active {
+    transform: scale(0.96);
+  }
+
+  .apply-btn {
+    min-height: 54px;
+    padding: 0 18px;
+    border-radius: 18px;
+    border: 0;
+    background: linear-gradient(135deg, #d95d47 0%, #e57a5c 100%);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(217, 93, 71, 0.34);
+    transition: transform 0.12s ease;
+  }
+
+  .apply-btn:active {
+    transform: scale(0.97);
+  }
+
   /* 설치 버튼 (beforeinstallprompt 이벤트가 오면 표시) */
   .install-btn {
     min-height: 48px;
@@ -464,8 +550,8 @@
       <p class="brand-sub" id="subLabel">2027 새해 라이브 배경</p>
     </div>
     <div class="mode-switch" role="tablist" aria-label="보기 방식">
-      <button type="button" class="mode-btn active" id="btnVideo" role="tab" aria-selected="true">영상</button>
-      <button type="button" class="mode-btn" id="btnPhoto" role="tab" aria-selected="false">사진</button>
+      <button type="button" class="mode-btn active" id="btnPhoto" role="tab" aria-selected="true">이미지</button>
+      <button type="button" class="mode-btn" id="btnVideo" role="tab" aria-selected="false">미리보기</button>
     </div>
   </header>
 
@@ -473,22 +559,27 @@
     <div class="speech-bubble" id="speechBubble" aria-live="polite">인철님, 새해 복 많이 받으세요!</div>
 
     <div class="character-frame" id="characterFrame" role="button" tabindex="0" aria-label="캐릭터 눌러서 인사 받기">
-      <video id="charVideo" class="character-media" playsinline autoplay loop muted preload="auto" poster="character.png" aria-label="빨간 머리 여자 캐릭터 움직이는 배경">
+      <video id="charVideo" class="character-media hidden" playsinline loop muted preload="auto" poster="character.png" aria-label="빨간 머리 여자 캐릭터 움직이는 배경">
         <source src="character.mp4" type="video/mp4">
       </video>
-      <img id="charPhoto" class="character-media hidden" src="character.png" alt="빨간 머리 여자 캐릭터 배경 이미지">
+      <img id="charPhoto" class="character-media" src="character.png" alt="빨간 머리 여자 캐릭터 배경 이미지">
 
-      <button type="button" class="sound-chip" id="soundBtn" aria-label="소리 켜기">
+      <button type="button" class="sound-chip" id="soundBtn" aria-label="소리 켜기" style="display:none">
         <svg id="soundIconOff" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
         <svg id="soundIconOn" style="display:none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
         <span id="soundText">소리 켜기</span>
       </button>
     </div>
 
-    <p class="hint-line" id="hintLine">캐릭터를 톡 누르면 반짝이며 인사해요</p>
+    <p class="hint-line" id="hintLine">아래 '적용하기'를 누르면 움직임과 브금이 그대로 켜져요</p>
   </section>
 
   <nav class="dock" aria-label="캐릭터 조작">
+    <button type="button" class="apply-btn" id="applyBtn">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/></svg>
+      <span>라이브 배경으로 적용하기</span>
+    </button>
+
     <div class="dock-row">
       <button type="button" class="dock-btn" id="replayBtn">
         <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
@@ -498,7 +589,7 @@
         <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.4H22l-6 4.4 2.3 7.4L12 16.8l-6.3 4.4L8 13.8 2 9.4h7.6z"/></svg>
         <span>한마디</span>
       </button>
-      <a class="dock-btn primary" id="downloadBtn" href="character.mp4" download="빨간머리-캐릭터-움직이는배경.mp4">
+      <a class="dock-btn" id="downloadBtn" href="character.mp4" download="빨간머리-캐릭터-움직이는배경.mp4">
         <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         <span id="downloadLabel">영상 저장</span>
       </a>
@@ -510,6 +601,17 @@
     </button>
   </nav>
 </main>
+
+<!-- 풀스크린 라이브 배경 오버레이 -->
+<div class="live-overlay" id="liveOverlay" aria-hidden="true">
+  <video id="liveOverlayVideo" class="live-overlay-video" playsinline loop preload="auto" poster="character.png">
+    <source src="character.mp4" type="video/mp4">
+  </video>
+  <div class="live-overlay-controls">
+    <button type="button" class="live-pill" id="liveSoundBtn">소리 끄기</button>
+    <button type="button" class="live-pill" id="liveCloseBtn">돌아가기</button>
+  </div>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -536,6 +638,11 @@
     const greetBtn = document.getElementById("greetBtn");
     const downloadBtn = document.getElementById("downloadBtn");
     const downloadLabel = document.getElementById("downloadLabel");
+    const applyBtn = document.getElementById("applyBtn");
+    const liveOverlay = document.getElementById("liveOverlay");
+    const liveOverlayVideo = document.getElementById("liveOverlayVideo");
+    const liveSoundBtn = document.getElementById("liveSoundBtn");
+    const liveCloseBtn = document.getElementById("liveCloseBtn");
     const installBtn = document.getElementById("installBtn");
     const characterFrame = document.getElementById("characterFrame");
     const speechBubble = document.getElementById("speechBubble");
@@ -543,8 +650,9 @@
     const toast = document.getElementById("toast");
 
     let toastTimer = null;
-    let currentMode = "video";
+    let currentMode = "photo";
     let isSoundOn = false;
+    let isLiveSoundOn = true;
     let greetIdx = 0;
     let tapCount = 0;
     let deferredInstallPrompt = null;
@@ -566,15 +674,9 @@
 
     function updateDownloadLink() {
       const isVideo = currentMode === "video";
-      if (isVideo) {
-        downloadBtn.href = "character.mp4";
-        downloadBtn.setAttribute("download", "빨간머리-캐릭터-움직이는배경.mp4");
-        downloadLabel.textContent = "영상 저장";
-      } else {
-        downloadBtn.href = "character.png";
-        downloadBtn.setAttribute("download", "빨간머리-캐릭터-배경.png");
-        downloadLabel.textContent = "사진 저장";
-      }
+      downloadBtn.href = isVideo ? "character.mp4" : "character.png";
+      downloadBtn.setAttribute("download", isVideo ? "빨간머리-캐릭터-움직이는배경.mp4" : "빨간머리-캐릭터-배경.png");
+      downloadLabel.textContent = isVideo ? "영상 저장" : "사진 저장";
     }
 
     function applyMode(mode, save) {
@@ -680,6 +782,51 @@
       if (!document.hidden) tryPlay();
     });
     tryPlay();
+
+    function openLiveBackground() {
+      charVideo.pause();
+      liveOverlay.classList.add("open");
+      liveOverlay.setAttribute("aria-hidden", "false");
+      isLiveSoundOn = true;
+      liveOverlayVideo.muted = false;
+      try { liveOverlayVideo.currentTime = 0; } catch (e) {}
+      liveSoundBtn.textContent = "소리 끄기";
+      const p = liveOverlayVideo.play();
+      if (p && p.catch) {
+        p.catch(() => {
+          liveOverlayVideo.muted = true;
+          isLiveSoundOn = false;
+          liveSoundBtn.textContent = "소리 켜기";
+          liveOverlayVideo.play().catch(() => {});
+        });
+      }
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      showToast("라이브 배경이 켜졌어요! (소리·움직임 재생 중)");
+    }
+
+    function closeLiveBackground() {
+      liveOverlay.classList.remove("open");
+      liveOverlay.setAttribute("aria-hidden", "true");
+      liveOverlayVideo.pause();
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    applyBtn.addEventListener("click", openLiveBackground);
+
+    liveSoundBtn.addEventListener("click", () => {
+      isLiveSoundOn = !isLiveSoundOn;
+      liveOverlayVideo.muted = !isLiveSoundOn;
+      liveSoundBtn.textContent = isLiveSoundOn ? "소리 끄기" : "소리 켜기";
+      if (isLiveSoundOn) {
+        liveOverlayVideo.play().catch(() => {});
+      }
+    });
+
+    liveCloseBtn.addEventListener("click", closeLiveBackground);
 
     btnVideo.addEventListener("click", () => applyMode("video", true));
     btnPhoto.addEventListener("click", () => applyMode("photo", true));
