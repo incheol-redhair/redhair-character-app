@@ -185,10 +185,46 @@
     padding: 10px 0 12px;
   }
 
+  .bubble-row {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 0 2px;
+  }
+
+  /* v3.0.0: 누른 부위 이름표 칩([머리]·[얼굴]·[손]·[몸]·[발]) */
+  .part-tag {
+    flex-shrink: 0;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #fff3ef;
+    border: 1px solid var(--accent);
+    color: var(--accent-dark);
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: 0 6px 16px rgba(217, 93, 71, 0.18);
+    animation: partTagPop 0.24s cubic-bezier(.22, 1.4, .36, 1);
+  }
+
+  .part-tag[hidden] {
+    display: none;
+  }
+
+  @keyframes partTagPop {
+    0% { transform: scale(0.7); opacity: 0.55; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
   .speech-bubble {
     position: relative;
     z-index: 4;
-    max-width: 310px;
+    max-width: 270px;
     margin-bottom: 10px;
     padding: 11px 18px;
     border-radius: 22px;
@@ -776,16 +812,16 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       <span>안드로이드 앱(.apk) 받기</span>
     </a>
-    <p class="apk-meta"><strong>v2.0.0</strong> · 안드로이드 7.0 이상 · 빨간 머리 캐릭터 라이브 배경화면</p>
+    <p class="apk-meta"><strong>v3.0.0</strong> · 안드로이드 7.0 이상 · 빨간 머리 캐릭터 라이브 배경화면</p>
 
     <div class="whats-new">
-      <p class="whats-new-title">v2.0.0 새로워진 점</p>
+      <p class="whats-new-title">v3.0.0 새로워진 점</p>
       <ul>
-        <li>새해 인사 4줄 — 말풍선·캐릭터를 톡 누르면 순서대로 바뀌어요</li>
-        <li>시간대별 인사 — 아침·낮·밤에 맞춰 첫인사를 건네요</li>
-        <li>적용 상태 배지 — 지금 '● 배경화면 적용 중'인지 '○ 미적용'인지 한눈에</li>
-        <li>700ms 터치 반응 — 홈 화면 빈 곳을 톡 누르면 인사가 나와요 (연속 터치 방지)</li>
-        <li>오류 시 정적 이미지 폴백 — 기기에서 영상 재생이 안 돼도 검은 화면 대신 캐릭터가 그대로 보여요</li>
+        <li>걷기→정면 정지 모션 — 인사하고 걸어 나갔다가 다시 정면 중앙에 서서 웃어요</li>
+        <li>부위별 터치 대사 — 머리·얼굴·손·몸·발 5부위 × 4종, 누른 자리에서 반짝이가 톡</li>
+        <li>신정·설날 전용 새해 인사 — 1월 1일과 설날 연휴에만 새해 인사가 나와요</li>
+        <li>절전 해제·새 화면 복귀 인사 — 돌아오면 반겨 주고, 5초 넘게 가려졌다 돌아오면 처음부터 다시 재생</li>
+        <li>말풍선 옆에 [머리]·[얼굴]·[손]·[몸]·[발] 작은 부위 이름표 칩이 톡 나타나요</li>
       </ul>
     </div>
 
@@ -831,7 +867,10 @@
   </header>
 
   <section class="stage-wrap">
-    <div class="speech-bubble" id="speechBubble" aria-live="polite">좋은 아침이에요, 인철님! 오늘도 따뜻한 하루 보내세요!</div>
+    <div class="bubble-row">
+      <span class="part-tag" id="partTag" hidden>[머리]</span>
+      <div class="speech-bubble" id="speechBubble" aria-live="polite">좋은 아침이에요, 인철님! 오늘도 따뜻한 하루 보내세요!</div>
+    </div>
 
     <div class="character-frame" id="characterFrame" role="button" tabindex="0" aria-label="캐릭터 눌러서 인사 받기">
       <video id="charVideo" class="character-media hidden" playsinline loop muted preload="auto" poster="character.png" aria-label="빨간 머리 여자 캐릭터 움직이는 배경">
@@ -846,7 +885,7 @@
       </button>
     </div>
 
-    <p class="hint-line" id="hintLine">말풍선이나 캐릭터를 톡 누르면 인사가 바뀌어요 · '적용하기'를 누르면 움직임과 브금이 그대로 켜져요</p>
+    <p class="hint-line" id="hintLine">캐릭터의 머리·얼굴·손·몸·발을 톡 누르면 부위마다 다른 인사가 나와요 · 말풍선을 누르면 첫 인사 · '적용하기'를 누르면 움직임과 브금이 그대로 켜져요</p>
   </section>
 
   <nav class="dock" aria-label="캐릭터 조작">
@@ -892,27 +931,120 @@
 
 <script>
   (function () {
-    // v2.0.0: 새해 인사 4줄 (말풍선·캐릭터 탭 시 시간대별 인사 0번 슬롯과 함께 순환)
-    const newYearGreetings = [
+    // v3.0.0: 신정·설날 전용 새해 인사 4줄 + 평소 시간대별 인사 (Asia/Seoul 기준)
+    const KST_TIME_ZONE = "Asia/Seoul";
+    const SEASONAL_GREETINGS = [
       "인철님, 2027년 새해 복 많이 받으세요!",
+      "새해 복 많이 받으세요, 인철님! 올해도 건강하세요!",
       "행운의 별 하나 드릴게요, 쏙!",
-      "오늘처럼 추운 날엔 손발 따뜻하게요!",
-      "반가워요, 인철님! 오늘도 기분 좋은 하루 보내세요!"
+      "오늘처럼 추운 날엔 손발 따뜻하게요!"
     ];
 
-    function getTimeOfDayGreeting() {
-      const hour = new Date().getHours();
+    function kstDateInfo(date) {
+      const d = date || new Date();
+      try {
+        const parts = new Intl.DateTimeFormat("en-US", {
+          timeZone: KST_TIME_ZONE,
+          year: "numeric",
+          month: "numeric",
+          day: "numeric",
+          hour: "numeric",
+          hourCycle: "h23"
+        }).formatToParts(d);
+        const map = {};
+        parts.forEach((p) => { map[p.type] = p.value; });
+        return {
+          year: parseInt(map.year, 10),
+          month: parseInt(map.month, 10),
+          day: parseInt(map.day, 10),
+          hour: parseInt(map.hour, 10) % 24
+        };
+      } catch (e) {
+        // Intl 시간대를 못 쓰는 브라우저는 UTC+9 로 계산해요
+        const kst = new Date(d.getTime() + 9 * 60 * 60 * 1000);
+        return {
+          year: kst.getUTCFullYear(),
+          month: kst.getUTCMonth() + 1,
+          day: kst.getUTCDate(),
+          hour: kst.getUTCHours()
+        };
+      }
+    }
+
+    // 신정(1월 1일)이거나 설날 연휴(2027-02-06~08, 2028-01-25~27, 2029-02-12~14)일 때만 true
+    function isNewYearSeason(now) {
+      const t = kstDateInfo(now);
+      if (t.month === 1 && t.day === 1) return true;
+      if (t.year === 2027) return t.month === 2 && t.day >= 6 && t.day <= 8;
+      if (t.year === 2028) return t.month === 1 && t.day >= 25 && t.day <= 27;
+      if (t.year === 2029) return t.month === 2 && t.day >= 12 && t.day <= 14;
+      return false;
+    }
+
+    function getTimeOfDayGreeting(now) {
+      const hour = kstDateInfo(now).hour;
       if (hour >= 5 && hour < 12) return "좋은 아침이에요, 인철님! 오늘도 따뜻한 하루 보내세요!";
       if (hour >= 12 && hour < 18) return "반가워요, 인철님! 오늘도 기분 좋은 하루 보내세요!";
       return "오늘 하루도 고생 많으셨어요, 인철님! 편안한 밤 되세요!";
     }
 
-    function greetingForSlot(slot) {
-      if (slot <= 0) return getTimeOfDayGreeting();
-      return newYearGreetings[(slot - 1) % newYearGreetings.length];
+    function getEntryGreeting(slot) {
+      const now = new Date();
+      if (isNewYearSeason(now)) {
+        const count = SEASONAL_GREETINGS.length;
+        const i = (((slot || 0) % count) + count) % count;
+        const t = kstDateInfo(now);
+        if (i === 0 && t.year !== 2027) return "인철님, " + t.year + "년 새해 복 많이 받으세요!";
+        return SEASONAL_GREETINGS[i];
+      }
+      return getTimeOfDayGreeting(now);
     }
 
-    const GREETING_SLOT_COUNT = newYearGreetings.length + 1;
+    const GREETING_SLOT_COUNT = SEASONAL_GREETINGS.length;
+
+    // v3.0.0: 부위별 터치 대사 — 5부위 × 4종 (Android GreetingHelper 와 같은 히트박스·대사)
+    const TOUCH_LINES = {
+      "머리": [
+        "머리 쓰담쓰담! 기분 좋아요, 인철님!",
+        "앗, 머리 헝클어졌나 봐요~ 살살 쓸어 주세요!",
+        "보송보송한 빨간 머리, 만져 주셔서 기뻐요!",
+        "머리 위에 별이 반짝! 오늘도 좋은 일만 가득하세요!"
+      ],
+      "얼굴": [
+        "볼 톡! 인철님, 저 여기 있어요~",
+        "앙, 간지러워요~ 얼굴에 하트가 콕!",
+        "까알갛게 웃는 얼굴 보니 기분 좋아요!",
+        "얼굴 한번 봐 주셨네요, 오늘 더 예쁘게 웃어 볼게요!"
+      ],
+      "손": [
+        "하이파이브! 짝! 오늘도 힘내세요!",
+        "손 잡아 주셔서 따뜻해요, 인철님!",
+        "에이, 짝! 우리 인사했어요~ 또 만나요!",
+        "손끝까지 반짝반짝! 좋은 기운 받아 가세요!"
+      ],
+      "몸": [
+        "멜빵바지 어때요? 편하고 귀엽죠!",
+        "응원해 주셔서 고마워요! 오늘도 파이팅!",
+        "포근한 니트 덕분에 따뜻해요~",
+        "인철님 곁에서 든든하게 서 있을게요!"
+      ],
+      "발": [
+        "발끝 톡! 지금 막 걸어 왔어요~",
+        "한 걸음, 두 걸음! 인철님 쪽으로 갈게요!",
+        "분홍 운동화, 귀엽죠? 신나게 걸어 볼까요!",
+        "다리야 힘내라! 오늘도 가볍게 출발해요!"
+      ]
+    };
+    const partTapIndex = { "머리": 0, "얼굴": 0, "손": 0, "몸": 0, "발": 0 };
+
+    // Android GreetingHelper.bodyPartFor 와 같은 히트박스
+    function bodyPartFor(nx, ny) {
+      if (ny < 0.30) return "머리";
+      if (ny < 0.43) return "얼굴";
+      if (ny < 0.62 && (nx < 0.32 || nx > 0.68)) return "손";
+      if (ny < 0.72) return "몸";
+      return "발";
+    }
 
     const btnVideo = document.getElementById("btnVideo");
     const btnPhoto = document.getElementById("btnPhoto");
@@ -934,6 +1066,7 @@
     const installBtn = document.getElementById("installBtn");
     const characterFrame = document.getElementById("characterFrame");
     const speechBubble = document.getElementById("speechBubble");
+    const partTag = document.getElementById("partTag");
     const subLabel = document.getElementById("subLabel");
     const toast = document.getElementById("toast");
     const webPreviewBtn = document.getElementById("webPreviewBtn");
@@ -943,9 +1076,11 @@
     let isSoundOn = false;
     let isLiveSoundOn = true;
     let greetSlot = 0;
+    let lastShownPart = null;
     let lastTapTime = 0;
     let tapCount = 0;
     let deferredInstallPrompt = null;
+    let hiddenAt = 0;
     const TAP_DEBOUNCE_MS = 700;
 
     function showToast(msg) {
@@ -1026,29 +1161,77 @@
       }
     }
 
-    function triggerGreeting(clientX, clientY) {
-      const now = Date.now();
-      if (now - lastTapTime < TAP_DEBOUNCE_MS) return;
-      lastTapTime = now;
-
-      greetSlot = (greetSlot + 1) % GREETING_SLOT_COUNT;
-      tapCount += 1;
-      speechBubble.textContent = greetingForSlot(greetSlot);
+    function popSpeechBubble() {
       speechBubble.classList.remove("pop");
       void speechBubble.offsetWidth;
       speechBubble.classList.add("pop");
+    }
 
+    function bounceStage() {
       characterFrame.classList.remove("bounce");
       void characterFrame.offsetWidth;
       characterFrame.classList.add("bounce");
+    }
 
+    function showPartTag(label) {
+      if (!partTag) return;
+      partTag.textContent = "[" + label + "]";
+      partTag.hidden = false;
+      partTag.style.animation = "none";
+      void partTag.offsetWidth;
+      partTag.style.animation = "";
+    }
+
+    function finishTapFeedback(clientX, clientY) {
+      tapCount += 1;
+      popSpeechBubble();
+      bounceStage();
       spawnBurst(clientX !== undefined && clientX !== null ? clientX : null,
-                  clientY !== undefined && clientY !== null ? clientY : null);
+                 clientY !== undefined && clientY !== null ? clientY : null);
       updateSubLabel();
 
       try {
         localStorage.setItem("tap_count", String(tapCount));
       } catch (e) {}
+    }
+
+    // 말풍선·'한마디' 버튼: 첫 인사 (신정·설날이면 새해 인사 4줄 순환, 평소엔 시간대별 인사)
+    function triggerGreeting() {
+      const now = Date.now();
+      if (now - lastTapTime < TAP_DEBOUNCE_MS) return;
+      lastTapTime = now;
+
+      greetSlot = (greetSlot + 1) % GREETING_SLOT_COUNT;
+      lastShownPart = null;
+      speechBubble.textContent = getEntryGreeting(greetSlot);
+      if (partTag) partTag.hidden = true;
+      finishTapFeedback(null, null);
+    }
+
+    // v3.0.0: 캐릭터를 누른 위치(정규화 nx, ny)를 5부위로 나눠 부위별 대사 4종을 순환
+    function triggerPartGreeting(clientX, clientY) {
+      const now = Date.now();
+      if (now - lastTapTime < TAP_DEBOUNCE_MS) return;
+      lastTapTime = now;
+
+      let nx = 0.5;
+      let ny = 0.55; // 좌표가 없으면(키보드) 몸 부위
+      if (clientX !== undefined && clientX !== null && clientY !== undefined && clientY !== null) {
+        const rect = characterFrame.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          nx = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+          ny = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+        }
+      }
+      const part = bodyPartFor(nx, ny);
+      const index = partTapIndex[part] || 0;
+      partTapIndex[part] = index + 1;
+      lastShownPart = part;
+
+      const lines = TOUCH_LINES[part];
+      speechBubble.textContent = lines[index % lines.length];
+      showPartTag(part);
+      finishTapFeedback(clientX, clientY);
     }
 
     // 저장된 상태 복원
@@ -1059,9 +1242,11 @@
       if (!isNaN(savedCount) && savedCount > 0) tapCount = savedCount;
     } catch (e) {}
 
-    // 첫 말풍선은 시간대별 인사
+    // 첫 말풍선은 신정·설날이면 새해 인사, 평소엔 시간대별 인사
     greetSlot = 0;
-    speechBubble.textContent = greetingForSlot(greetSlot);
+    lastShownPart = null;
+    speechBubble.textContent = getEntryGreeting(0);
+    if (partTag) partTag.hidden = true;
 
     applyMode(currentMode, false);
     updateSoundUI();
@@ -1074,10 +1259,21 @@
       if (p && p.catch) p.catch(() => {});
     }
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) {
-        tryPlay();
-        if (greetSlot === 0) speechBubble.textContent = greetingForSlot(0);
+      if (document.hidden) {
+        hiddenAt = Date.now();
+        return;
       }
+      // v3.0.0: 5초 넘게 가려졌다 돌아오면 처음부터 다시 재생 + 복귀 인사
+      const hiddenMs = hiddenAt ? Date.now() - hiddenAt : 0;
+      hiddenAt = 0;
+      if (currentMode === "video" && hiddenMs > 5000) {
+        try { charVideo.currentTime = 0; } catch (e) {}
+      }
+      tryPlay();
+      greetSlot = 0;
+      lastShownPart = null;
+      if (partTag) partTag.hidden = true;
+      speechBubble.textContent = getEntryGreeting(0);
     });
     tryPlay();
 
@@ -1188,20 +1384,20 @@
       showToast("처음부터 다시 보여 드려요");
     });
 
-    greetBtn.addEventListener("click", () => triggerGreeting(null, null));
+    greetBtn.addEventListener("click", () => triggerGreeting());
 
-    // 말풍선을 눌러도 다음 인사로 넘어가요 (700ms 디바운스)
-    speechBubble.addEventListener("click", () => triggerGreeting(null, null));
+    // 말풍선을 눌러도 첫 인사로 넘어가요 (700ms 디바운스)
+    speechBubble.addEventListener("click", () => triggerGreeting());
 
     characterFrame.addEventListener("click", (e) => {
       if (e.target.closest("#soundBtn")) return;
-      triggerGreeting(e.clientX, e.clientY);
+      triggerPartGreeting(e.clientX, e.clientY);
     });
 
     characterFrame.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        triggerGreeting(null, null);
+        triggerPartGreeting(null, null);
       }
     });
 

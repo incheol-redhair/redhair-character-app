@@ -35,6 +35,11 @@ import java.util.List;
  * - '배경화면 소리(브금) 켜기' 설정(sound_enabled)이 켜져 있으면 AudioManager 오디오 포커스를
  *   요청해서 다른 앱 음악/전화와 겹치지 않게 합니다. (전화·내비 등이 소리를 가져가면 일시정지,
  *   잠깐 알림음 정도면 덕킹(0.25 배)으로 낮춰 재생, 끝나면 다시 원래대로)
+ * - v3.0.0: 절전 해제·새 화면 복귀(onVisibilityChanged(true)) 때 GreetingHelper.getEntryGreeting()
+ *   인사를 10초 쿨다운 토스트로 한 번 보여 주고, 5초 넘게 가려져 있다가 돌아오면 영상을 처음부터
+ *   다시 재생해 캐릭터가 정면 인사 자세로 맞이합니다.
+ * - v3.0.0: 홈 화면 터치 위치(정규화 nx, ny)를 머리·얼굴·손·몸·발 5부위로 나눠 부위별 대사
+ *   4종을 순환 토스트로 보여 줍니다 (700ms 디바운스, "[머리] …" 형식).
  */
 public class CharacterWallpaperService extends WallpaperService {
 
@@ -49,13 +54,11 @@ public class CharacterWallpaperService extends WallpaperService {
     /** 배경화면 터치 디바운스: 연속으로 빨리 눌러도 700ms 에 한 번만 반응 */
     private static final long TOUCH_DEBOUNCE_MS = 700L;
 
-    /** 배경화면을 톡 눌렀을 때 순환해서 보여 줄 새해 인사 4줄 */
-    private static final int[] TAP_GREETINGS = {
-            R.string.greeting_0,
-            R.string.greeting_1,
-            R.string.greeting_2,
-            R.string.greeting_3
-    };
+    /** 절전 해제·새 화면 복귀 인사 토스트 최소 간격 (홈 버튼 연타로 도배되지 않게) */
+    private static final long ENTRY_GREETING_COOLDOWN_MS = 10000L;
+
+    /** 이만큼(5초) 넘게 화면이 가려져 있다 돌아오면 영상을 처음부터 다시 재생 */
+    private static final long HIDDEN_RESTART_THRESHOLD_MS = 5000L;
 
     private static final List<CharacterEngine> ACTIVE_ENGINES = new ArrayList<>();
 
@@ -90,9 +93,17 @@ public class CharacterWallpaperService extends WallpaperService {
         private boolean visible = false;
         private boolean released = false;
 
-        // 터치 반응 상태
+        // 터치 반응 상태 (부위별 대사 5부위 × 4종)
         private long lastTouchUpTime = -TOUCH_DEBOUNCE_MS * 2L;
-        private int tapGreetIndex = 0;
+        private final int[] partTapIndex = new int[GreetingHelper.BodyPart.values().length];
+
+        // 복귀 인사·처음부터 재생 상태
+        private long lastEntryGreetingTime = -ENTRY_GREETING_COOLDOWN_MS * 2L;
+        private long hiddenSinceTime = 0L;
+
+        // 터치 좌표를 정규화할 배경화면 표면 크기 (onSurfaceChanged 에서 갱신)
+        private int surfaceWidth = 0;
+        private int surfaceHeight = 0;
 
         // MediaPlayer 오류·저사양 기기용 정적 이미지 폴백 상태
         private boolean fallbackMode = false;
@@ -179,6 +190,10 @@ public class CharacterWallpaperService extends WallpaperService {
         public void onSurfaceChanged(SurfaceHolder holder, int format, int width, int height) {
             super.onSurfaceChanged(holder, format, width, height);
             surfaceHolder = holder;
+            if (width > 0 && height > 0) {
+                surfaceWidth = width;
+                surfaceHeight = height;
+            }
             if (fallbackMode) {
                 drawStaticFallback();
                 return;
@@ -203,7 +218,12 @@ public class CharacterWallpaperService extends WallpaperService {
         @Override
         public void onVisibilityChanged(boolean visible) {
             this.visible = visible;
+            long now = SystemClock.uptimeMillis();
             if (visible) {
+                long hiddenMs = hiddenSinceTime > 0L ? now - hiddenSinceTime : 0L;
+                hiddenSinceTime = 0L;
+                boolean restartFromBeginning = hiddenMs > HIDDEN_RESTART_THRESHOLD_MS;
+
                 if (fallbackMode) {
                     drawStaticFallback();
                 } else if (player == null) {
@@ -213,14 +233,35 @@ public class CharacterWallpaperService extends WallpaperService {
                     ducked = false;
                     requestFocusIfNeeded();
                     applyVolume();
+                    if (restartFromBeginning) {
+                        // 5초 넘게 가려져 있다 돌아오면 영상 처음부터 재생 → 정면 인사 자세로 맞이
+                        seekToStart();
+                    }
                     resumePlayback();
                 }
+                // 절전 해제·새 화면 복귀 인사 (10초 쿨다운으로 연타 도배 방지)
+                showEntryGreetingIfReady(now);
             } else {
                 // 홈 화면이 안 보이면(화면 꺼짐·다른 앱) 즉시 멈추고 오디오 포커스 반납
+                hiddenSinceTime = now;
                 pausedByFocus = false;
                 ducked = false;
                 pausePlayback();
                 abandonAudioFocus();
+            }
+        }
+
+        /** 절전 해제·새 화면 복귀 때 첫 인사를 한 번만 토스트로 보여 줍니다 */
+        private void showEntryGreetingIfReady(long now) {
+            if (now - lastEntryGreetingTime < ENTRY_GREETING_COOLDOWN_MS) {
+                return;
+            }
+            lastEntryGreetingTime = now;
+            try {
+                Toast.makeText(CharacterWallpaperService.this,
+                        GreetingHelper.getEntryGreeting(), Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Log.w(TAG, "복귀 인사 토스트 표시 실패", e);
             }
         }
 
@@ -232,24 +273,60 @@ public class CharacterWallpaperService extends WallpaperService {
                 long now = SystemClock.uptimeMillis();
                 if (now - lastTouchUpTime >= TOUCH_DEBOUNCE_MS) {
                     lastTouchUpTime = now;
-                    handleWallpaperTap();
+                    int width = currentSurfaceWidth();
+                    int height = currentSurfaceHeight();
+                    float nx = normalize(event.getX(), width);
+                    float ny = normalize(event.getY(), height);
+                    handleWallpaperTap(nx, ny);
                 }
             }
             super.onTouchEvent(event);
         }
 
+        private int currentSurfaceWidth() {
+            if (surfaceWidth > 0) {
+                return surfaceWidth;
+            }
+            return getResources().getDisplayMetrics().widthPixels;
+        }
+
+        private int currentSurfaceHeight() {
+            if (surfaceHeight > 0) {
+                return surfaceHeight;
+            }
+            return getResources().getDisplayMetrics().heightPixels;
+        }
+
+        /** 터치 좌표를 0~1 로 정규화 (배경화면 표면 크기 기준) */
+        private float normalize(float value, int size) {
+            if (size <= 0) {
+                return 0.5f;
+            }
+            float normalized = value / (float) size;
+            if (normalized < 0f) {
+                return 0f;
+            }
+            if (normalized > 1f) {
+                return 1f;
+            }
+            return normalized;
+        }
+
         /**
-         * 홈 화면 빈 곳을 톡 누르면 새해 인사 4줄을 순서대로 토스트로 보여 주고,
+         * 홈 화면을 톡 누른 위치를 머리·얼굴·손·몸·발 5부위로 나눠,
+         * 그 부위의 대사 4종을 순서대로 "[머리] …" 형식 토스트로 보여 주고,
          * 소리를 잠시 놓쳤다면 오디오 포커스만 조용히 되찾습니다.
          * 원본 영상·음성·브금 스트림은 절대 건드리지 않아요.
          */
-        private void handleWallpaperTap() {
+        private void handleWallpaperTap(float nx, float ny) {
+            GreetingHelper.BodyPart part = GreetingHelper.bodyPartFor(nx, ny);
+            int index = partTapIndex[part.ordinal()];
+            partTapIndex[part.ordinal()] = index + 1;
             try {
-                int greeting = TAP_GREETINGS[tapGreetIndex % TAP_GREETINGS.length];
-                tapGreetIndex = (tapGreetIndex + 1) % TAP_GREETINGS.length;
-                Toast.makeText(CharacterWallpaperService.this, greeting, Toast.LENGTH_SHORT).show();
+                Toast.makeText(CharacterWallpaperService.this,
+                        GreetingHelper.getTouchToast(part, index), Toast.LENGTH_SHORT).show();
             } catch (Exception e) {
-                Log.w(TAG, "인사 토스트 표시 실패", e);
+                Log.w(TAG, "부위별 인사 토스트 표시 실패", e);
             }
             if (soundEnabled && visible && prepared && player != null && !focusGranted) {
                 requestFocusIfNeeded();
@@ -485,6 +562,19 @@ public class CharacterWallpaperService extends WallpaperService {
                 requestFocusIfNeeded();
                 applyVolume();
                 resumePlayback();
+            }
+        }
+
+        /** 재생 위치를 처음으로 되감기 (절전 해제 후 정면 인사 자세로 맞이) */
+        private void seekToStart() {
+            MediaPlayer mp = player;
+            if (mp == null || !prepared) {
+                return;
+            }
+            try {
+                mp.seekTo(0);
+            } catch (Exception e) {
+                Log.w(TAG, "처음으로 되감기 실패", e);
             }
         }
 

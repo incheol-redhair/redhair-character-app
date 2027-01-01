@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.MotionEvent;
+import android.view.View;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
@@ -21,15 +22,16 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.util.Calendar;
-
 /**
- * 빨간 머리 캐릭터 앱의 첫 화면 (v2.0.0).
+ * 빨간 머리 캐릭터 앱의 첫 화면 (v3.0.0).
  * - 상단 적용 상태 배지: WallpaperManager.getWallpaperInfo() 로 이 앱의 라이브 배경화면이
  *   지금 적용 중인지 확인해 '● 배경화면 적용 중' / '○ 미적용' 표시 (onResume·적용/해제 후 갱신)
  * - 소리 상태 칩: '🔊 소리 켜짐' / '🔇 무음' (SharedPreferences redhair_prefs / sound_enabled 와 동기화, 기본 ON)
- * - 말풍선(첫 슬롯 = 시간대별 인사) + 정지 이미지 캐릭터 (숨쉬기 애니메이션 1.0↔1.025)
- * - 말풍선 또는 캐릭터를 톡 누르면 반짝이·바운스 + 새해 인사 4줄 순환 (700ms 디바운스)
+ * - 말풍선: GreetingHelper.getEntryGreeting() — 신정·설날에만 새해 인사, 평소엔 시간대별 인사
+ * - 정지 이미지 캐릭터 (숨쉬기 애니메이션 1.0↔1.025)
+ * - 캐릭터를 톡 누르면 누른 위치(정규화 nx, ny)를 머리·얼굴·손·몸·발 5부위로 나눠
+ *   부위별 대사 4종을 순환하고, 누른 자리에서 반짝이가 퍼지며 말풍선 옆에 [머리] 같은
+ *   작은 부위 이름표 칩이 톡 나타나요 (700ms 디바운스)
  * - '적용하기' 버튼 → CharacterWallpaperService 라이브 배경화면 설정 화면 열기
  * - '적용 해제' 버튼 → WallpaperManager.clear() 로 원래 기본 배경화면으로 복귀
  *   (Android 14·일부 삼성 기기에서 예외가 나면 기본 배경화면 선택 화면/안내 토스트로 대체)
@@ -38,23 +40,14 @@ public class MainActivity extends Activity {
 
     private static final String KEY_TAP_COUNT = "tap_count";
 
-    /** 새해 인사 4줄 (원문 그대로) */
-    private static final int[] NEW_YEAR_GREETINGS = {
-            R.string.greeting_0,
-            R.string.greeting_1,
-            R.string.greeting_2,
-            R.string.greeting_3
-    };
-
-    /** 말풍선 인사 슬롯: 0 = 시간대별 인사, 1~4 = 새해 인사 4줄 순환 */
-    private static final int GREETING_SLOT_COUNT = NEW_YEAR_GREETINGS.length + 1;
-
+    private static final int GREETING_SLOT_COUNT = 4;
     private static final long TAP_DEBOUNCE_MS = 700L;
     private static final float BREATH_SCALE = 1.025f;
     private static final long BREATH_DURATION_MS = 1800L;
 
     private SharedPreferences prefs;
     private TextView speechBubble;
+    private TextView partTag;
     private TextView wallpaperBadge;
     private TextView soundChip;
     private FrameLayout characterFrame;
@@ -62,10 +55,13 @@ public class MainActivity extends Activity {
     private TextView hintLine;
     private Switch soundSwitch;
 
+    /** 말풍선 인사 슬롯 (신정·설날 새해 인사 4줄 순환용, 평소에는 0) */
     private int greetSlot = 0;
+    /** 부위별로 다음에 보여 줄 대사 번호 (5부위 × 4종 순환) */
+    private final int[] partTapIndex = new int[GreetingHelper.BodyPart.values().length];
+    /** 지금 말풍선에 부위별 대사가 떠 있으면 그 부위, 첫 인사면 null */
+    private GreetingHelper.BodyPart lastShownPart = null;
     private int tapCount = 0;
-    private float lastTouchX = -1f;
-    private float lastTouchY = -1f;
     private boolean updatingSwitch = false;
     private long lastTapTimeMs = -TAP_DEBOUNCE_MS * 2L;
     private ValueAnimator breathAnimator;
@@ -79,6 +75,7 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences(CharacterWallpaperService.PREFS_NAME, MODE_PRIVATE);
 
         speechBubble = findViewById(R.id.speechBubble);
+        partTag = findViewById(R.id.partTag);
         wallpaperBadge = findViewById(R.id.wallpaperBadge);
         soundChip = findViewById(R.id.soundChip);
         characterFrame = findViewById(R.id.characterFrame);
@@ -88,9 +85,11 @@ public class MainActivity extends Activity {
         TextView applyBtn = findViewById(R.id.applyWallpaperBtn);
         TextView clearBtn = findViewById(R.id.clearWallpaperBtn);
 
-        // 첫 슬롯은 시간대별 인사
+        // 첫 말풍선은 신정·설날이면 새해 인사, 평소엔 시간대별 인사
         greetSlot = 0;
-        speechBubble.setText(getGreetingText(greetSlot));
+        lastShownPart = null;
+        speechBubble.setText(GreetingHelper.getEntryGreeting(greetSlot));
+        partTag.setVisibility(View.GONE);
         tapCount = prefs.getInt(KEY_TAP_COUNT, 0);
         updateHint();
 
@@ -122,17 +121,26 @@ public class MainActivity extends Activity {
         });
         clearBtn.setOnClickListener(v -> clearLiveWallpaper());
 
-        characterFrame.setOnTouchListener((v, event) -> {
-            if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                lastTouchX = event.getX();
-                lastTouchY = event.getY();
+        // 캐릭터 이미지 안에서 누른 위치(정규화 nx, ny)로 정확한 부위를 찾아요
+        characterImage.setOnTouchListener((v, event) -> {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_UP) {
+                int width = v.getWidth();
+                int height = v.getHeight();
+                if (width > 0 && height > 0) {
+                    float nx = clamp01(event.getX() / (float) width);
+                    float ny = clamp01(event.getY() / (float) height);
+                    // 반짝이는 characterFrame 기준 좌표에 띄워요 (이미지가 프레임을 꽉 채움)
+                    float cx = characterImage.getX() + event.getX();
+                    float cy = characterImage.getY() + event.getY();
+                    onCharacterTapped(nx, ny, cx, cy);
+                }
             }
-            return false;
+            return true;
         });
-        characterFrame.setOnClickListener(v -> onGreetingTapped(false));
 
-        // 말풍선을 눌러도 다음 인사로 넘어가요
-        speechBubble.setOnClickListener(v -> onGreetingTapped(true));
+        // 말풍선을 누르면 첫 인사(신정·설날이면 새해 인사 4줄)를 다시 건네요
+        speechBubble.setOnClickListener(v -> onBubbleTapped());
     }
 
     @Override
@@ -151,9 +159,9 @@ public class MainActivity extends Activity {
         updateSoundChip(saved);
         refreshWallpaperBadge();
 
-        // 시간대별 인사 슬롯이면 돌아왔을 때 시각이 바뀌었을 수 있으니 갱신
-        if (greetSlot == 0) {
-            speechBubble.setText(getGreetingText(0));
+        // 첫 인사가 떠 있으면 돌아왔을 때 날짜·시각이 바뀌었을 수 있으니 갱신
+        if (lastShownPart == null) {
+            speechBubble.setText(GreetingHelper.getEntryGreeting(greetSlot));
         }
         startBreathing();
     }
@@ -179,27 +187,42 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- 인사 · 탭
 
-    private String getGreetingText(int slot) {
-        if (slot <= 0) {
-            return getString(getTimeOfDayGreetingRes());
+    private float clamp01(float value) {
+        if (value < 0f) {
+            return 0f;
         }
-        return getString(NEW_YEAR_GREETINGS[(slot - 1) % NEW_YEAR_GREETINGS.length]);
+        if (value > 1f) {
+            return 1f;
+        }
+        return value;
     }
 
-    /** 시간대별 인사: 05~11 아침 / 12~17 낮 / 18~04 밤 */
-    private int getTimeOfDayGreetingRes() {
-        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        if (hour >= 5 && hour < 12) {
-            return R.string.greeting_morning;
+    /** 캐릭터의 부위를 톡 눌렀을 때: 그 부위의 다음 대사 + [부위] 이름표 + 반짝이 */
+    private void onCharacterTapped(float nx, float ny, float cx, float cy) {
+        long now = SystemClock.uptimeMillis();
+        if (now - lastTapTimeMs < TAP_DEBOUNCE_MS) {
+            return;
         }
-        if (hour >= 12 && hour < 18) {
-            return R.string.greeting_afternoon;
-        }
-        return R.string.greeting_evening;
+        lastTapTimeMs = now;
+
+        GreetingHelper.BodyPart part = GreetingHelper.bodyPartFor(nx, ny);
+        int index = partTapIndex[part.ordinal()];
+        partTapIndex[part.ordinal()] = index + 1;
+        lastShownPart = part;
+
+        speechBubble.setText(GreetingHelper.getTouchGreeting(part, index));
+        showPartTag(GreetingHelper.getPartLabel(part));
+        animateBubble();
+        bounceCharacter();
+        spawnSparkles(cx, cy);
+
+        tapCount++;
+        updateHint();
+        prefs.edit().putInt(KEY_TAP_COUNT, tapCount).apply();
     }
 
-    /** 말풍선·캐릭터 탭 → 다음 인사 전환 (700ms 디바운스) */
-    private void onGreetingTapped(boolean fromBubble) {
+    /** 말풍선 탭 → 첫 인사 (신정·설날이면 새해 인사 4줄 순환, 평소엔 시간대별 인사) */
+    private void onBubbleTapped() {
         long now = SystemClock.uptimeMillis();
         if (now - lastTapTimeMs < TAP_DEBOUNCE_MS) {
             return;
@@ -207,24 +230,36 @@ public class MainActivity extends Activity {
         lastTapTimeMs = now;
 
         greetSlot = (greetSlot + 1) % GREETING_SLOT_COUNT;
-        tapCount++;
-        speechBubble.setText(getGreetingText(greetSlot));
+        lastShownPart = null;
+        speechBubble.setText(GreetingHelper.getEntryGreeting(greetSlot));
+        partTag.setVisibility(View.GONE);
         animateBubble();
         bounceCharacter();
+        spawnSparkles(characterFrame.getWidth() / 2f, characterFrame.getHeight() * 0.42f);
 
-        float cx;
-        float cy;
-        if (fromBubble) {
-            cx = characterFrame.getWidth() / 2f;
-            cy = characterFrame.getHeight() * 0.42f;
-        } else {
-            cx = lastTouchX >= 0f ? lastTouchX : characterFrame.getWidth() / 2f;
-            cy = lastTouchY >= 0f ? lastTouchY : characterFrame.getHeight() * 0.42f;
-        }
-        spawnSparkles(cx, cy);
-
+        tapCount++;
         updateHint();
         prefs.edit().putInt(KEY_TAP_COUNT, tapCount).apply();
+    }
+
+    /** 말풍선 옆에 작은 부위 이름표 칩([머리]·[얼굴]·[손]·[몸]·[발])을 톡 띄워요 */
+    private void showPartTag(String label) {
+        if (partTag == null) {
+            return;
+        }
+        partTag.setText("[" + label + "]");
+        partTag.setVisibility(View.VISIBLE);
+        partTag.animate().cancel();
+        partTag.setScaleX(0.7f);
+        partTag.setScaleY(0.7f);
+        partTag.setAlpha(0.55f);
+        partTag.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .alpha(1f)
+                .setDuration(240)
+                .setInterpolator(new OvershootInterpolator(1.8f))
+                .start();
     }
 
     private void updateHint() {
