@@ -5,6 +5,9 @@
         android:name="android.software.live_wallpaper"
         android:required="true" />
 
+    <!-- '적용 해제' 버튼: WallpaperManager.clear() 로 기본 배경화면으로 되돌리기 위해 필요 -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"

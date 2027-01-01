@@ -80,20 +80,53 @@
             android:textColor="@color/ink_soft"
             android:textSize="13sp" />
 
-        <TextView
-            android:id="@+id/applyWallpaperBtn"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="58dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:background="@drawable/bg_apply_button"
-            android:clickable="true"
-            android:elevation="4dp"
-            android:focusable="true"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/applyWallpaperBtn"
+                android:layout_width="0dp"
+                android:layout_height="58dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_apply_button"
+                android:clickable="true"
+                android:elevation="4dp"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/apply_wallpaper"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/clearWallpaperBtn"
+                android:layout_width="wrap_content"
+                android:layout_height="58dp"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/bg_clear_button"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:text="@string/clear_wallpaper"
+                android:textColor="@color/ink"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="@string/apply_wallpaper"
-            android:textColor="#FFFFFF"
-            android:textSize="17sp"
-            android:textStyle="bold" />
+            android:text="@string/apply_caption"
+            android:textColor="@color/ink_soft"
+            android:textSize="12sp" />
 
         <LinearLayout
             android:layout_width="match_parent"

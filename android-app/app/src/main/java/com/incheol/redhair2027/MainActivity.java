@@ -20,7 +20,9 @@ import android.widget.Toast;
 /**
  * 빨간 머리 캐릭터 앱의 첫 화면.
  * - 새해 인사 말풍선 + 정지 이미지 캐릭터 (톡 누르면 반짝이·바운스 + 인사 순환)
- * - '라이브 배경화면으로 적용하기' 버튼 → CharacterWallpaperService 설정 화면 열기
+ * - '적용하기' 버튼 → CharacterWallpaperService 라이브 배경화면 설정 화면 열기
+ * - '적용 해제' 버튼 → WallpaperManager.clear() 로 원래 기본 배경화면으로 복귀
+ *   (Android 14·일부 삼성 기기에서 예외가 나면 기본 배경화면 선택 화면/안내 토스트로 대체)
  * - '배경화면 소리(브금) 켜기' 스위치 → SharedPreferences("sound_enabled") 에 저장하고
  *   살아 있는 배경화면 엔진에 즉시 반영
  */
@@ -64,6 +66,7 @@ public class MainActivity extends Activity {
         hintLine = findViewById(R.id.hintLine);
         soundSwitch = findViewById(R.id.soundSwitch);
         TextView applyBtn = findViewById(R.id.applyWallpaperBtn);
+        TextView clearBtn = findViewById(R.id.clearWallpaperBtn);
 
         greetIndex = prefs.getInt(KEY_GREET_INDEX, 0);
         if (greetIndex < 0 || greetIndex >= GREETINGS.length) {
@@ -89,6 +92,7 @@ public class MainActivity extends Activity {
         });
 
         applyBtn.setOnClickListener(v -> applyLiveWallpaper());
+        clearBtn.setOnClickListener(v -> clearLiveWallpaper());
 
         characterFrame.setOnTouchListener((v, event) -> {
             if (event.getAction() == MotionEvent.ACTION_DOWN) {
@@ -241,6 +245,28 @@ public class MainActivity extends Activity {
             startActivity(chooser);
         } catch (Exception ignored) {
             Toast.makeText(this, R.string.toast_wallpaper_unavailable, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** 라이브 배경화면 해제: 원래 기본 배경화면으로 복귀 */
+    private void clearLiveWallpaper() {
+        try {
+            WallpaperManager manager = WallpaperManager.getInstance(this);
+            manager.clear();
+            Toast.makeText(this, R.string.toast_wallpaper_cleared, Toast.LENGTH_LONG).show();
+            return;
+        } catch (Exception clearError) {
+            // Android 14 / 일부 삼성 기기 등에서는 clear() 가 막혀 있을 수 있음
+        }
+
+        // 대체 1: 시스템 기본 배경화면 선택 화면 열기
+        try {
+            Intent choose = new Intent(Intent.ACTION_SET_WALLPAPER);
+            startActivity(choose);
+            Toast.makeText(this, R.string.toast_wallpaper_clear_fallback, Toast.LENGTH_LONG).show();
+        } catch (Exception chooserError) {
+            // 대체 2: 직접 바꿀 수 없을 때는 설정 경로만 안내
+            Toast.makeText(this, R.string.toast_wallpaper_clear_failed, Toast.LENGTH_LONG).show();
         }
     }
 
