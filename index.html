@@ -200,6 +200,7 @@
     line-height: 1.38;
     text-align: center;
     color: var(--ink);
+    cursor: pointer;
     transition: transform 0.2s cubic-bezier(.22, 1, .36, 1), opacity 0.2s ease;
   }
 
@@ -266,6 +267,17 @@
     display: block;
     background: transparent;
     transition: opacity 0.25s ease;
+    transform-origin: center center;
+    animation: charBreath 3.6s ease-in-out infinite;
+  }
+
+  @keyframes charBreath {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.025); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .character-media { animation: none; }
   }
 
   .hidden {
@@ -575,6 +587,50 @@
     color: var(--ink-soft);
   }
 
+  /* v2.0.0 새로워진 점 */
+  .whats-new {
+    margin: 14px 0 0;
+    padding: 12px 14px;
+    border-radius: 18px;
+    background: rgba(217, 93, 71, 0.08);
+    border: 1px solid rgba(217, 93, 71, 0.2);
+    text-align: left;
+  }
+
+  .whats-new ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .whats-new-title {
+    margin: 0 0 2px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--accent-dark);
+  }
+
+  .whats-new li {
+    position: relative;
+    padding-left: 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--ink);
+    word-break: keep-all;
+  }
+
+  .whats-new li::before {
+    content: "\2726";
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: var(--accent);
+  }
+
   .install-steps {
     list-style: none;
     margin: 16px 0 0;
@@ -720,7 +776,18 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       <span>안드로이드 앱(.apk) 받기</span>
     </a>
-    <p class="apk-meta">안드로이드 7.0 이상 · 빨간 머리 캐릭터 라이브 배경화면</p>
+    <p class="apk-meta"><strong>v2.0.0</strong> · 안드로이드 7.0 이상 · 빨간 머리 캐릭터 라이브 배경화면</p>
+
+    <div class="whats-new">
+      <p class="whats-new-title">v2.0.0 새로워진 점</p>
+      <ul>
+        <li>새해 인사 4줄 — 말풍선·캐릭터를 톡 누르면 순서대로 바뀌어요</li>
+        <li>시간대별 인사 — 아침·낮·밤에 맞춰 첫인사를 건네요</li>
+        <li>적용 상태 배지 — 지금 '● 배경화면 적용 중'인지 '○ 미적용'인지 한눈에</li>
+        <li>700ms 터치 반응 — 홈 화면 빈 곳을 톡 누르면 인사가 나와요 (연속 터치 방지)</li>
+        <li>오류 시 정적 이미지 폴백 — 기기에서 영상 재생이 안 돼도 검은 화면 대신 캐릭터가 그대로 보여요</li>
+      </ul>
+    </div>
 
     <ol class="install-steps">
       <li>
@@ -764,7 +831,7 @@
   </header>
 
   <section class="stage-wrap">
-    <div class="speech-bubble" id="speechBubble" aria-live="polite">인철님, 새해 복 많이 받으세요!</div>
+    <div class="speech-bubble" id="speechBubble" aria-live="polite">좋은 아침이에요, 인철님! 오늘도 따뜻한 하루 보내세요!</div>
 
     <div class="character-frame" id="characterFrame" role="button" tabindex="0" aria-label="캐릭터 눌러서 인사 받기">
       <video id="charVideo" class="character-media hidden" playsinline loop muted preload="auto" poster="character.png" aria-label="빨간 머리 여자 캐릭터 움직이는 배경">
@@ -772,14 +839,14 @@
       </video>
       <img id="charPhoto" class="character-media" src="character.png" alt="빨간 머리 여자 캐릭터 배경 이미지">
 
-      <button type="button" class="sound-chip" id="soundBtn" aria-label="소리 켜기" style="display:none">
+      <button type="button" class="sound-chip" id="soundBtn" aria-label="소리 켜짐">
         <svg id="soundIconOff" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
         <svg id="soundIconOn" style="display:none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-        <span id="soundText">소리 켜기</span>
+        <span id="soundText">소리 켜짐</span>
       </button>
     </div>
 
-    <p class="hint-line" id="hintLine">아래 '적용하기'를 누르면 움직임과 브금이 그대로 켜져요</p>
+    <p class="hint-line" id="hintLine">말풍선이나 캐릭터를 톡 누르면 인사가 바뀌어요 · '적용하기'를 누르면 움직임과 브금이 그대로 켜져요</p>
   </section>
 
   <nav class="dock" aria-label="캐릭터 조작">
@@ -825,14 +892,27 @@
 
 <script>
   (function () {
-    const greetings = [
-      "인철님, 새해 복 많이 받으세요!",
+    // v2.0.0: 새해 인사 4줄 (말풍선·캐릭터 탭 시 시간대별 인사 0번 슬롯과 함께 순환)
+    const newYearGreetings = [
+      "인철님, 2027년 새해 복 많이 받으세요!",
       "행운의 별 하나 드릴게요, 쏙!",
       "오늘처럼 추운 날엔 손발 따뜻하게요!",
-      "2027년엔 좋은 일만 가득할 거예요!",
-      "로또 대박 기운도 살짝 담아 드려요!",
-      "심심할 때 언제든 또 열어 주세요!"
+      "반가워요, 인철님! 오늘도 기분 좋은 하루 보내세요!"
     ];
+
+    function getTimeOfDayGreeting() {
+      const hour = new Date().getHours();
+      if (hour >= 5 && hour < 12) return "좋은 아침이에요, 인철님! 오늘도 따뜻한 하루 보내세요!";
+      if (hour >= 12 && hour < 18) return "반가워요, 인철님! 오늘도 기분 좋은 하루 보내세요!";
+      return "오늘 하루도 고생 많으셨어요, 인철님! 편안한 밤 되세요!";
+    }
+
+    function greetingForSlot(slot) {
+      if (slot <= 0) return getTimeOfDayGreeting();
+      return newYearGreetings[(slot - 1) % newYearGreetings.length];
+    }
+
+    const GREETING_SLOT_COUNT = newYearGreetings.length + 1;
 
     const btnVideo = document.getElementById("btnVideo");
     const btnPhoto = document.getElementById("btnPhoto");
@@ -862,9 +942,11 @@
     let currentMode = "photo";
     let isSoundOn = false;
     let isLiveSoundOn = true;
-    let greetIdx = 0;
+    let greetSlot = 0;
+    let lastTapTime = 0;
     let tapCount = 0;
     let deferredInstallPrompt = null;
+    const TAP_DEBOUNCE_MS = 700;
 
     function showToast(msg) {
       toast.textContent = msg;
@@ -897,7 +979,7 @@
       btnPhoto.setAttribute("aria-selected", String(!isVideo));
       charVideo.classList.toggle("hidden", !isVideo);
       charPhoto.classList.toggle("hidden", isVideo);
-      soundBtn.style.display = isVideo ? "inline-flex" : "none";
+      soundBtn.style.display = "inline-flex";
       updateDownloadLink();
 
       if (isVideo) {
@@ -919,8 +1001,9 @@
     function updateSoundUI() {
       soundIconOff.style.display = isSoundOn ? "none" : "block";
       soundIconOn.style.display = isSoundOn ? "block" : "none";
-      soundText.textContent = isSoundOn ? "소리 끄기" : "소리 켜기";
-      soundBtn.setAttribute("aria-label", isSoundOn ? "소리 끄기" : "소리 켜기");
+      soundText.textContent = isSoundOn ? "소리 켜짐" : "무음";
+      soundBtn.setAttribute("aria-label", isSoundOn ? "소리 켜짐" : "무음");
+      soundBtn.style.display = "inline-flex";
     }
 
     function spawnBurst(x, y) {
@@ -944,9 +1027,13 @@
     }
 
     function triggerGreeting(clientX, clientY) {
-      greetIdx = (greetIdx + 1) % greetings.length;
+      const now = Date.now();
+      if (now - lastTapTime < TAP_DEBOUNCE_MS) return;
+      lastTapTime = now;
+
+      greetSlot = (greetSlot + 1) % GREETING_SLOT_COUNT;
       tapCount += 1;
-      speechBubble.textContent = greetings[greetIdx];
+      speechBubble.textContent = greetingForSlot(greetSlot);
       speechBubble.classList.remove("pop");
       void speechBubble.offsetWidth;
       speechBubble.classList.add("pop");
@@ -955,11 +1042,11 @@
       void characterFrame.offsetWidth;
       characterFrame.classList.add("bounce");
 
-      spawnBurst(clientX !== undefined ? clientX : null, clientY !== undefined ? clientY : null);
+      spawnBurst(clientX !== undefined && clientX !== null ? clientX : null,
+                  clientY !== undefined && clientY !== null ? clientY : null);
       updateSubLabel();
 
       try {
-        localStorage.setItem("greet_index", String(greetIdx));
         localStorage.setItem("tap_count", String(tapCount));
       } catch (e) {}
     }
@@ -967,15 +1054,14 @@
     // 저장된 상태 복원
     try {
       const savedMode = localStorage.getItem("view_mode");
-      const savedIdx = parseInt(localStorage.getItem("greet_index") || "", 10);
       const savedCount = parseInt(localStorage.getItem("tap_count") || "", 10);
       if (savedMode === "photo" || savedMode === "video") currentMode = savedMode;
-      if (!isNaN(savedIdx) && savedIdx >= 0 && savedIdx < greetings.length) {
-        greetIdx = savedIdx;
-        speechBubble.textContent = greetings[greetIdx];
-      }
       if (!isNaN(savedCount) && savedCount > 0) tapCount = savedCount;
     } catch (e) {}
+
+    // 첫 말풍선은 시간대별 인사
+    greetSlot = 0;
+    speechBubble.textContent = greetingForSlot(greetSlot);
 
     applyMode(currentMode, false);
     updateSoundUI();
@@ -988,7 +1074,10 @@
       if (p && p.catch) p.catch(() => {});
     }
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) tryPlay();
+      if (!document.hidden) {
+        tryPlay();
+        if (greetSlot === 0) speechBubble.textContent = greetingForSlot(0);
+      }
     });
     tryPlay();
 
@@ -1044,7 +1133,7 @@
           updateSoundUI();
           p.catch(() => {});
           charVideo.play().catch(() => {});
-          showToast("브금은 캐릭터 오른쪽 아래 '소리 켜기'를 누르면 나와요");
+          showToast("브금은 캐릭터 오른쪽 아래 '무음' 칩을 누르면 나와요");
         });
       } else {
         showToast("웹에서도 움직임과 브금을 바로 볼 수 있어요!");
@@ -1072,6 +1161,10 @@
         isSoundOn = false;
         updateSoundUI();
       } else {
+        if (currentMode !== "video") {
+          isSoundOn = true;
+          applyMode("video", true);
+        }
         charVideo.muted = false;
         isSoundOn = true;
         charVideo.play().then(() => {
@@ -1096,6 +1189,9 @@
     });
 
     greetBtn.addEventListener("click", () => triggerGreeting(null, null));
+
+    // 말풍선을 눌러도 다음 인사로 넘어가요 (700ms 디바운스)
+    speechBubble.addEventListener("click", () => triggerGreeting(null, null));
 
     characterFrame.addEventListener("click", (e) => {
       if (e.target.closest("#soundBtn")) return;

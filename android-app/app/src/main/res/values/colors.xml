@@ -6,4 +6,7 @@
     <color name="bg_top">#E7D7FB</color>
     <color name="bg_mid">#D6E4FB</color>
     <color name="bg_bottom">#E8DAFC</color>
+    <color name="badge_active">#2E9E5B</color>
+    <color name="badge_inactive_bg">#DED7EA</color>
+    <color name="badge_inactive_text">#6A5C82</color>
 </resources>

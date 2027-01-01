@@ -1,14 +1,18 @@
 package com.incheol.redhair2027;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.WallpaperInfo;
 import android.app.WallpaperManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.MotionEvent;
+import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
@@ -17,41 +21,55 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.Calendar;
+
 /**
- * 빨간 머리 캐릭터 앱의 첫 화면.
- * - 새해 인사 말풍선 + 정지 이미지 캐릭터 (톡 누르면 반짝이·바운스 + 인사 순환)
+ * 빨간 머리 캐릭터 앱의 첫 화면 (v2.0.0).
+ * - 상단 적용 상태 배지: WallpaperManager.getWallpaperInfo() 로 이 앱의 라이브 배경화면이
+ *   지금 적용 중인지 확인해 '● 배경화면 적용 중' / '○ 미적용' 표시 (onResume·적용/해제 후 갱신)
+ * - 소리 상태 칩: '🔊 소리 켜짐' / '🔇 무음' (SharedPreferences redhair_prefs / sound_enabled 와 동기화, 기본 ON)
+ * - 말풍선(첫 슬롯 = 시간대별 인사) + 정지 이미지 캐릭터 (숨쉬기 애니메이션 1.0↔1.025)
+ * - 말풍선 또는 캐릭터를 톡 누르면 반짝이·바운스 + 새해 인사 4줄 순환 (700ms 디바운스)
  * - '적용하기' 버튼 → CharacterWallpaperService 라이브 배경화면 설정 화면 열기
  * - '적용 해제' 버튼 → WallpaperManager.clear() 로 원래 기본 배경화면으로 복귀
  *   (Android 14·일부 삼성 기기에서 예외가 나면 기본 배경화면 선택 화면/안내 토스트로 대체)
- * - '배경화면 소리(브금) 켜기' 스위치 → SharedPreferences("sound_enabled") 에 저장하고
- *   살아 있는 배경화면 엔진에 즉시 반영
  */
 public class MainActivity extends Activity {
 
-    private static final String KEY_GREET_INDEX = "greet_index";
     private static final String KEY_TAP_COUNT = "tap_count";
 
-    private static final int[] GREETINGS = {
+    /** 새해 인사 4줄 (원문 그대로) */
+    private static final int[] NEW_YEAR_GREETINGS = {
             R.string.greeting_0,
             R.string.greeting_1,
             R.string.greeting_2,
-            R.string.greeting_3,
-            R.string.greeting_4,
-            R.string.greeting_5
+            R.string.greeting_3
     };
+
+    /** 말풍선 인사 슬롯: 0 = 시간대별 인사, 1~4 = 새해 인사 4줄 순환 */
+    private static final int GREETING_SLOT_COUNT = NEW_YEAR_GREETINGS.length + 1;
+
+    private static final long TAP_DEBOUNCE_MS = 700L;
+    private static final float BREATH_SCALE = 1.025f;
+    private static final long BREATH_DURATION_MS = 1800L;
 
     private SharedPreferences prefs;
     private TextView speechBubble;
+    private TextView wallpaperBadge;
+    private TextView soundChip;
     private FrameLayout characterFrame;
     private ImageView characterImage;
     private TextView hintLine;
     private Switch soundSwitch;
 
-    private int greetIndex = 0;
+    private int greetSlot = 0;
     private int tapCount = 0;
     private float lastTouchX = -1f;
     private float lastTouchY = -1f;
     private boolean updatingSwitch = false;
+    private long lastTapTimeMs = -TAP_DEBOUNCE_MS * 2L;
+    private ValueAnimator breathAnimator;
+    private boolean resumed = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,6 +79,8 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences(CharacterWallpaperService.PREFS_NAME, MODE_PRIVATE);
 
         speechBubble = findViewById(R.id.speechBubble);
+        wallpaperBadge = findViewById(R.id.wallpaperBadge);
+        soundChip = findViewById(R.id.soundChip);
         characterFrame = findViewById(R.id.characterFrame);
         characterImage = findViewById(R.id.characterImage);
         hintLine = findViewById(R.id.hintLine);
@@ -68,30 +88,38 @@ public class MainActivity extends Activity {
         TextView applyBtn = findViewById(R.id.applyWallpaperBtn);
         TextView clearBtn = findViewById(R.id.clearWallpaperBtn);
 
-        greetIndex = prefs.getInt(KEY_GREET_INDEX, 0);
-        if (greetIndex < 0 || greetIndex >= GREETINGS.length) {
-            greetIndex = 0;
-        }
+        // 첫 슬롯은 시간대별 인사
+        greetSlot = 0;
+        speechBubble.setText(getGreetingText(greetSlot));
         tapCount = prefs.getInt(KEY_TAP_COUNT, 0);
-        speechBubble.setText(GREETINGS[greetIndex]);
         updateHint();
 
         // 소리 스위치: 기본값 true (인철님이 "브금도 그대로" 요청)
         updatingSwitch = true;
         soundSwitch.setChecked(prefs.getBoolean(CharacterWallpaperService.KEY_SOUND, true));
         updatingSwitch = false;
+        updateSoundChip(soundSwitch.isChecked());
+
         soundSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (updatingSwitch) {
                 return;
             }
             prefs.edit().putBoolean(CharacterWallpaperService.KEY_SOUND, isChecked).apply();
             CharacterWallpaperService.updateSound(isChecked);
+            updateSoundChip(isChecked);
             Toast.makeText(MainActivity.this,
                     isChecked ? R.string.toast_sound_on : R.string.toast_sound_off,
                     Toast.LENGTH_SHORT).show();
         });
 
-        applyBtn.setOnClickListener(v -> applyLiveWallpaper());
+        // 소리 상태 칩을 눌러도 소리 켜기/끄기 전환
+        soundChip.setOnClickListener(v -> soundSwitch.setChecked(!soundSwitch.isChecked()));
+
+        applyBtn.setOnClickListener(v -> {
+            applyLiveWallpaper();
+            // 배경화면 설정 화면에서 돌아오면 onResume 에서 배지가 갱신돼요
+            speechBubble.postDelayed(this::refreshWallpaperBadge, 400);
+        });
         clearBtn.setOnClickListener(v -> clearLiveWallpaper());
 
         characterFrame.setOnTouchListener((v, event) -> {
@@ -101,12 +129,16 @@ public class MainActivity extends Activity {
             }
             return false;
         });
-        characterFrame.setOnClickListener(v -> onCharacterTapped());
+        characterFrame.setOnClickListener(v -> onGreetingTapped(false));
+
+        // 말풍선을 눌러도 다음 인사로 넘어가요
+        speechBubble.setOnClickListener(v -> onGreetingTapped(true));
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
         if (prefs == null || soundSwitch == null) {
             return;
         }
@@ -116,24 +148,83 @@ public class MainActivity extends Activity {
             soundSwitch.setChecked(saved);
             updatingSwitch = false;
         }
+        updateSoundChip(saved);
+        refreshWallpaperBadge();
+
+        // 시간대별 인사 슬롯이면 돌아왔을 때 시각이 바뀌었을 수 있으니 갱신
+        if (greetSlot == 0) {
+            speechBubble.setText(getGreetingText(0));
+        }
+        startBreathing();
     }
 
-    private void onCharacterTapped() {
-        greetIndex = (greetIndex + 1) % GREETINGS.length;
+    @Override
+    protected void onPause() {
+        resumed = false;
+        stopBreathing();
+        if (characterImage != null) {
+            characterImage.animate().cancel();
+            characterImage.setScaleX(1f);
+            characterImage.setScaleY(1f);
+            characterImage.setTranslationY(0f);
+        }
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        stopBreathing();
+        super.onDestroy();
+    }
+
+    // ---------------------------------------------------------------- 인사 · 탭
+
+    private String getGreetingText(int slot) {
+        if (slot <= 0) {
+            return getString(getTimeOfDayGreetingRes());
+        }
+        return getString(NEW_YEAR_GREETINGS[(slot - 1) % NEW_YEAR_GREETINGS.length]);
+    }
+
+    /** 시간대별 인사: 05~11 아침 / 12~17 낮 / 18~04 밤 */
+    private int getTimeOfDayGreetingRes() {
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        if (hour >= 5 && hour < 12) {
+            return R.string.greeting_morning;
+        }
+        if (hour >= 12 && hour < 18) {
+            return R.string.greeting_afternoon;
+        }
+        return R.string.greeting_evening;
+    }
+
+    /** 말풍선·캐릭터 탭 → 다음 인사 전환 (700ms 디바운스) */
+    private void onGreetingTapped(boolean fromBubble) {
+        long now = SystemClock.uptimeMillis();
+        if (now - lastTapTimeMs < TAP_DEBOUNCE_MS) {
+            return;
+        }
+        lastTapTimeMs = now;
+
+        greetSlot = (greetSlot + 1) % GREETING_SLOT_COUNT;
         tapCount++;
-        speechBubble.setText(GREETINGS[greetIndex]);
+        speechBubble.setText(getGreetingText(greetSlot));
         animateBubble();
         bounceCharacter();
 
-        float cx = lastTouchX >= 0f ? lastTouchX : characterFrame.getWidth() / 2f;
-        float cy = lastTouchY >= 0f ? lastTouchY : characterFrame.getHeight() * 0.42f;
+        float cx;
+        float cy;
+        if (fromBubble) {
+            cx = characterFrame.getWidth() / 2f;
+            cy = characterFrame.getHeight() * 0.42f;
+        } else {
+            cx = lastTouchX >= 0f ? lastTouchX : characterFrame.getWidth() / 2f;
+            cy = lastTouchY >= 0f ? lastTouchY : characterFrame.getHeight() * 0.42f;
+        }
         spawnSparkles(cx, cy);
 
         updateHint();
-        prefs.edit()
-                .putInt(KEY_GREET_INDEX, greetIndex)
-                .putInt(KEY_TAP_COUNT, tapCount)
-                .apply();
+        prefs.edit().putInt(KEY_TAP_COUNT, tapCount).apply();
     }
 
     private void updateHint() {
@@ -158,8 +249,13 @@ public class MainActivity extends Activity {
                 .start();
     }
 
+    /** 숨쉬기(1.0↔1.025) 애니메이션을 잠시 멈추고 톡 튀는 바운스 후 다시 숨쉬기 */
     private void bounceCharacter() {
+        stopBreathing();
         characterImage.animate().cancel();
+        characterImage.setScaleX(1f);
+        characterImage.setScaleY(1f);
+        characterImage.setTranslationY(0f);
         characterImage.animate()
                 .scaleX(1.06f)
                 .scaleY(1.06f)
@@ -172,8 +268,37 @@ public class MainActivity extends Activity {
                         .translationY(0f)
                         .setDuration(240)
                         .setInterpolator(new OvershootInterpolator(2.0f))
+                        .withEndAction(this::startBreathing)
                         .start())
                 .start();
+    }
+
+    /** 정지 이미지 캐릭터의 은은한 숨쉬기 스케일 애니메이션 */
+    private void startBreathing() {
+        if (!resumed || characterImage == null) {
+            return;
+        }
+        if (breathAnimator != null && breathAnimator.isRunning()) {
+            return;
+        }
+        breathAnimator = ValueAnimator.ofFloat(1.0f, BREATH_SCALE);
+        breathAnimator.setDuration(BREATH_DURATION_MS);
+        breathAnimator.setRepeatCount(ValueAnimator.INFINITE);
+        breathAnimator.setRepeatMode(ValueAnimator.REVERSE);
+        breathAnimator.setInterpolator(new AccelerateDecelerateInterpolator());
+        breathAnimator.addUpdateListener(animation -> {
+            float scale = (float) animation.getAnimatedValue();
+            characterImage.setScaleX(scale);
+            characterImage.setScaleY(scale);
+        });
+        breathAnimator.start();
+    }
+
+    private void stopBreathing() {
+        if (breathAnimator != null) {
+            breathAnimator.cancel();
+            breathAnimator = null;
+        }
     }
 
     /** 누른 자리에서 반짝이 별들이 톡 퍼지며 사라지는 효과 */
@@ -226,6 +351,57 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ---------------------------------------------------------------- 상태 배지 · 소리 칩
+
+    /** 이 앱의 라이브 배경화면이 지금 적용 중인지 확인 */
+    private boolean isWallpaperActive() {
+        try {
+            WallpaperManager manager = WallpaperManager.getInstance(this);
+            WallpaperInfo info = manager.getWallpaperInfo();
+            if (info == null) {
+                return false;
+            }
+            ComponentName expected = new ComponentName(this, CharacterWallpaperService.class);
+            String serviceName = info.getServiceName();
+            if (!getPackageName().equals(info.getPackageName()) || serviceName == null) {
+                return false;
+            }
+            return serviceName.equals(expected.getClassName())
+                    || serviceName.equals(expected.getShortClassName());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void refreshWallpaperBadge() {
+        if (wallpaperBadge == null) {
+            return;
+        }
+        boolean active = isWallpaperActive();
+        wallpaperBadge.setText(active ? R.string.status_active : R.string.status_inactive);
+        wallpaperBadge.setBackgroundResource(active
+                ? R.drawable.bg_badge_active
+                : R.drawable.bg_badge_inactive);
+        wallpaperBadge.setTextColor(active
+                ? Color.WHITE
+                : getColor(R.color.badge_inactive_text));
+    }
+
+    private void updateSoundChip(boolean soundOn) {
+        if (soundChip == null) {
+            return;
+        }
+        soundChip.setText(soundOn ? R.string.sound_chip_on : R.string.sound_chip_off);
+        soundChip.setBackgroundResource(soundOn
+                ? R.drawable.bg_chip_on
+                : R.drawable.bg_chip_off);
+        soundChip.setTextColor(soundOn
+                ? Color.WHITE
+                : getColor(R.color.badge_inactive_text));
+    }
+
+    // ---------------------------------------------------------------- 배경화면 적용 · 해제
+
     /** 라이브 배경화면 설정 화면 열기 (지원 안 하면 목록 화면으로 대체) */
     private void applyLiveWallpaper() {
         ComponentName component = new ComponentName(this, CharacterWallpaperService.class);
@@ -254,6 +430,7 @@ public class MainActivity extends Activity {
             WallpaperManager manager = WallpaperManager.getInstance(this);
             manager.clear();
             Toast.makeText(this, R.string.toast_wallpaper_cleared, Toast.LENGTH_LONG).show();
+            refreshWallpaperBadge();
             return;
         } catch (Exception clearError) {
             // Android 14 / 일부 삼성 기기 등에서는 clear() 가 막혀 있을 수 있음
@@ -268,6 +445,7 @@ public class MainActivity extends Activity {
             // 대체 2: 직접 바꿀 수 없을 때는 설정 경로만 안내
             Toast.makeText(this, R.string.toast_wallpaper_clear_failed, Toast.LENGTH_LONG).show();
         }
+        speechBubble.postDelayed(this::refreshWallpaperBadge, 400);
     }
 
     private float dp(float value) {

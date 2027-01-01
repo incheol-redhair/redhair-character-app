@@ -3,6 +3,11 @@ package com.incheol.redhair2027;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.AssetFileDescriptor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
@@ -10,9 +15,12 @@ import android.media.MediaPlayer;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.service.wallpaper.WallpaperService;
 import android.util.Log;
+import android.view.MotionEvent;
 import android.view.SurfaceHolder;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +45,17 @@ public class CharacterWallpaperService extends WallpaperService {
     public static final String KEY_SOUND = "sound_enabled";
 
     private static final float DUCK_VOLUME = 0.25f;
+
+    /** 배경화면 터치 디바운스: 연속으로 빨리 눌러도 700ms 에 한 번만 반응 */
+    private static final long TOUCH_DEBOUNCE_MS = 700L;
+
+    /** 배경화면을 톡 눌렀을 때 순환해서 보여 줄 새해 인사 4줄 */
+    private static final int[] TAP_GREETINGS = {
+            R.string.greeting_0,
+            R.string.greeting_1,
+            R.string.greeting_2,
+            R.string.greeting_3
+    };
 
     private static final List<CharacterEngine> ACTIVE_ENGINES = new ArrayList<>();
 
@@ -70,6 +89,15 @@ public class CharacterWallpaperService extends WallpaperService {
         private boolean prepared = false;
         private boolean visible = false;
         private boolean released = false;
+
+        // 터치 반응 상태
+        private long lastTouchUpTime = -TOUCH_DEBOUNCE_MS * 2L;
+        private int tapGreetIndex = 0;
+
+        // MediaPlayer 오류·저사양 기기용 정적 이미지 폴백 상태
+        private boolean fallbackMode = false;
+        private Bitmap fallbackBitmap;
+        private final Paint fallbackPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
 
         // 소리 상태
         private boolean soundEnabled = true;
@@ -111,6 +139,8 @@ public class CharacterWallpaperService extends WallpaperService {
         @Override
         public void onCreate(SurfaceHolder holder) {
             super.onCreate(holder);
+            // 홈 화면의 빈 곳을 톡 누르면 새해 인사가 나오도록 터치 이벤트를 받습니다
+            setTouchEventsEnabled(true);
             synchronized (ACTIVE_ENGINES) {
                 ACTIVE_ENGINES.add(this);
             }
@@ -129,6 +159,7 @@ public class CharacterWallpaperService extends WallpaperService {
             }
             abandonAudioFocus();
             releasePlayer();
+            releaseFallbackBitmap();
             handler.removeCallbacksAndMessages(null);
             super.onDestroy();
         }
@@ -137,6 +168,8 @@ public class CharacterWallpaperService extends WallpaperService {
         public void onSurfaceCreated(SurfaceHolder holder) {
             super.onSurfaceCreated(holder);
             surfaceHolder = holder;
+            // 표면이 새로 만들어지면 영상 재생을 다시 시도하고, 또 실패하면 정적 이미지로 폴백합니다.
+            fallbackMode = false;
             if (player == null) {
                 startPlayer();
             }
@@ -146,6 +179,10 @@ public class CharacterWallpaperService extends WallpaperService {
         public void onSurfaceChanged(SurfaceHolder holder, int format, int width, int height) {
             super.onSurfaceChanged(holder, format, width, height);
             surfaceHolder = holder;
+            if (fallbackMode) {
+                drawStaticFallback();
+                return;
+            }
             MediaPlayer mp = player;
             if (mp != null) {
                 try {
@@ -167,7 +204,9 @@ public class CharacterWallpaperService extends WallpaperService {
         public void onVisibilityChanged(boolean visible) {
             this.visible = visible;
             if (visible) {
-                if (player == null) {
+                if (fallbackMode) {
+                    drawStaticFallback();
+                } else if (player == null) {
                     startPlayer();
                 } else if (prepared) {
                     pausedByFocus = false;
@@ -182,6 +221,40 @@ public class CharacterWallpaperService extends WallpaperService {
                 ducked = false;
                 pausePlayback();
                 abandonAudioFocus();
+            }
+        }
+
+        // ---------------------------------------------------------------- 터치 반응
+
+        @Override
+        public void onTouchEvent(MotionEvent event) {
+            if (event != null && event.getActionMasked() == MotionEvent.ACTION_UP) {
+                long now = SystemClock.uptimeMillis();
+                if (now - lastTouchUpTime >= TOUCH_DEBOUNCE_MS) {
+                    lastTouchUpTime = now;
+                    handleWallpaperTap();
+                }
+            }
+            super.onTouchEvent(event);
+        }
+
+        /**
+         * 홈 화면 빈 곳을 톡 누르면 새해 인사 4줄을 순서대로 토스트로 보여 주고,
+         * 소리를 잠시 놓쳤다면 오디오 포커스만 조용히 되찾습니다.
+         * 원본 영상·음성·브금 스트림은 절대 건드리지 않아요.
+         */
+        private void handleWallpaperTap() {
+            try {
+                int greeting = TAP_GREETINGS[tapGreetIndex % TAP_GREETINGS.length];
+                tapGreetIndex = (tapGreetIndex + 1) % TAP_GREETINGS.length;
+                Toast.makeText(CharacterWallpaperService.this, greeting, Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Log.w(TAG, "인사 토스트 표시 실패", e);
+            }
+            if (soundEnabled && visible && prepared && player != null && !focusGranted) {
+                requestFocusIfNeeded();
+                applyVolume();
+                resumePlayback();
             }
         }
 
@@ -372,6 +445,8 @@ public class CharacterWallpaperService extends WallpaperService {
                     public boolean onError(MediaPlayer mediaPlayer, int what, int extra) {
                         Log.w(TAG, "MediaPlayer error what=" + what + " extra=" + extra);
                         releasePlayer();
+                        // 오류가 나도 배경화면이 검게 변하지 않도록 정적 이미지로 폴백
+                        enableStaticFallback();
                         return true;
                     }
                 });
@@ -387,6 +462,8 @@ public class CharacterWallpaperService extends WallpaperService {
                 if (player == mp) {
                     player = null;
                 }
+                // 준비 단계에서 실패해도 정적 이미지로 폴백
+                enableStaticFallback();
             }
         }
 
@@ -436,6 +513,91 @@ public class CharacterWallpaperService extends WallpaperService {
                 }
             } catch (Exception e) {
                 Log.w(TAG, "일시정지 실패", e);
+            }
+        }
+
+        // ---------------------------------------------------------------- 정적 이미지 폴백
+
+        /** MediaPlayer 오류·저사양 기기에서도 검은 화면 대신 원래 캐릭터 그림을 보여 줍니다. */
+        private void enableStaticFallback() {
+            if (released) {
+                return;
+            }
+            fallbackMode = true;
+            prepared = false;
+            drawStaticFallback();
+        }
+
+        private Bitmap getFallbackBitmap() {
+            if (fallbackBitmap != null && !fallbackBitmap.isRecycled()) {
+                return fallbackBitmap;
+            }
+            try {
+                BitmapFactory.Options options = new BitmapFactory.Options();
+                options.inSampleSize = 2;
+                fallbackBitmap = BitmapFactory.decodeResource(getResources(),
+                        R.drawable.character_preview, options);
+            } catch (Exception e) {
+                Log.w(TAG, "정적 폴백 이미지 디코딩 실패", e);
+                fallbackBitmap = null;
+            }
+            return fallbackBitmap;
+        }
+
+        private void releaseFallbackBitmap() {
+            if (fallbackBitmap != null) {
+                try {
+                    fallbackBitmap.recycle();
+                } catch (Exception ignored) {
+                }
+                fallbackBitmap = null;
+            }
+        }
+
+        /** 캐릭터 그림을 화면 가득(가운데 기준 잘라내기) 그려서 배경화면이 검게 변하지 않게 합니다. */
+        private void drawStaticFallback() {
+            SurfaceHolder holder = surfaceHolder;
+            if (holder == null) {
+                return;
+            }
+            if (holder.getSurface() == null || !holder.getSurface().isValid()) {
+                return;
+            }
+            Bitmap bitmap = getFallbackBitmap();
+            if (bitmap == null) {
+                return;
+            }
+            Canvas canvas = null;
+            try {
+                canvas = holder.lockCanvas();
+                if (canvas == null) {
+                    return;
+                }
+                int width = canvas.getWidth();
+                int height = canvas.getHeight();
+                if (width <= 0 || height <= 0) {
+                    return;
+                }
+                float scale = Math.max((float) width / bitmap.getWidth(),
+                        (float) height / bitmap.getHeight());
+                float drawWidth = bitmap.getWidth() * scale;
+                float drawHeight = bitmap.getHeight() * scale;
+                float left = (width - drawWidth) / 2f;
+                float top = (height - drawHeight) / 2f;
+
+                canvas.drawColor(0xFFE7D7FB);
+                canvas.drawBitmap(bitmap, null,
+                        new RectF(left, top, left + drawWidth, top + drawHeight),
+                        fallbackPaint);
+            } catch (Exception e) {
+                Log.w(TAG, "정적 이미지 폴백 그리기 실패", e);
+            } finally {
+                if (canvas != null) {
+                    try {
+                        holder.unlockCanvasAndPost(canvas);
+                    } catch (Exception ignored) {
+                    }
+                }
             }
         }
 
