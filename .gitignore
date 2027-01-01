@@ -1,0 +1,10 @@
+# 빌드 산출물 · 로컬 설정
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+
+# 서명 키/비밀 파일은 절대 커밋하지 않습니다
+*.jks
+*.keystore
+*.keystore.b64

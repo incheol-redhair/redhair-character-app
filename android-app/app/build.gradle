@@ -2,6 +2,30 @@ plugins {
     id 'com.android.application'
 }
 
+// ── 고정 릴리스 서명 키 ─────────────────────────────────────────────
+// 키스토어와 비밀번호는 저장소에 커밋하지 않고, 빌드할 때 환경 변수로만 받습니다.
+//   KEYSTORE_FILE      : 디코딩해 둔 키스토어 파일 경로 (예: $RUNNER_TEMP/release.jks)
+//   KEYSTORE_PASSWORD  : 키스토어 비밀번호
+//   KEY_ALIAS          : 키 별칭 (예: redhair-release)
+//   KEY_PASSWORD       : 키 비밀번호
+// KEYSTORE_FILE 이 설정되어 있으면 release 빌드는 이 고정 키로 서명합니다.
+// 아직 설정하지 않은 경우(로컬 테스트 등)에는 예전처럼 debug 키로 서명해 빌드가 깨지지 않습니다.
+def releaseKeystorePath = (System.getenv("KEYSTORE_FILE") ?: "").trim()
+def hasReleaseKeystore = false
+if (!releaseKeystorePath.isEmpty()) {
+    def missing = []
+    if (!file(releaseKeystorePath).exists()) {
+        missing << "KEYSTORE_FILE 파일 없음: ${releaseKeystorePath}"
+    }
+    if (!System.getenv("KEYSTORE_PASSWORD")) { missing << "KEYSTORE_PASSWORD" }
+    if (!System.getenv("KEY_ALIAS")) { missing << "KEY_ALIAS" }
+    if (!System.getenv("KEY_PASSWORD")) { missing << "KEY_PASSWORD" }
+    if (!missing.isEmpty()) {
+        throw new GradleException("고정 릴리스 서명 설정이 불완전합니다: " + missing.join(", "))
+    }
+    hasReleaseKeystore = true
+}
+
 android {
     namespace 'com.incheol.redhair2027'
     compileSdk 34
@@ -10,13 +34,30 @@ android {
         applicationId "com.incheol.redhair2027"
         minSdk 24
         targetSdk 34
-        versionCode 3
-        versionName "3.0.0"
+        versionCode 4
+        versionName "3.1.0"
+    }
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            release {
+                storeFile file(releaseKeystorePath)
+                storeType "PKCS12"
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
+            // character_preview.png · ic_launcher.png 를 APK 안에서도 원본 바이트 그대로 유지합니다.
+            // (aapt2 의 PNG 재압축을 끔 - debug 빌드와 동일)
+            crunchPngs false
+            // 고정 키가 준비되면 release 키로, 아직 없으면 debug 키로 서명합니다.
+            signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
         }
     }
 
